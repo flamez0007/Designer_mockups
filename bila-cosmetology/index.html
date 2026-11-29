@@ -13,14 +13,14 @@
     --rose:#d9b8a3; --white:#ffffff; --line:rgba(43,38,32,.12);
   }
   *{margin:0;padding:0;box-sizing:border-box}
-  html{scroll-behavior:smooth}
+  html{scroll-behavior:smooth;scroll-padding-top:92px}
   body{font-family:'Jost',sans-serif;color:var(--ink);background:var(--ivory);line-height:1.65;font-weight:300}
   h1,h2,h3,.serif{font-family:'Cormorant Garamond',serif;font-weight:500;line-height:1.12}
   img{display:block;max-width:100%}
   a{text-decoration:none;color:inherit}
   .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
   .eyebrow{letter-spacing:.32em;text-transform:uppercase;font-size:.72rem;font-weight:500;color:var(--gold)}
-  .btn{display:inline-flex;align-items:center;gap:.55rem;padding:.95rem 1.9rem;border-radius:999px;font-size:.86rem;letter-spacing:.14em;text-transform:uppercase;font-weight:500;transition:.25s;border:1px solid transparent}
+  .btn{display:inline-flex;align-items:center;gap:.55rem;padding:.95rem 1.9rem;border-radius:999px;font-size:.86rem;letter-spacing:.14em;text-transform:uppercase;font-weight:500;transition:.25s;border:1px solid transparent;white-space:nowrap}
   .btn-wa{background:#25d366;color:#0c2b18}
   .btn-wa:hover{background:#1fb857}
   .btn-ghost{border-color:rgba(255,255,255,.65);color:#fff}
@@ -38,7 +38,7 @@
   /* nav */
   header.site{position:sticky;top:0;z-index:50;background:rgba(250,246,240,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
   .nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 0}
-  .logo{font-family:'Cormorant Garamond',serif;font-size:1.65rem;letter-spacing:.04em}
+  .logo{font-family:'Cormorant Garamond',serif;font-size:1.65rem;letter-spacing:.04em;white-space:nowrap}
   .logo span{color:var(--gold);font-style:italic}
   .nav nav{display:flex;gap:2rem;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase}
   .nav nav a:hover{color:var(--gold)}
@@ -137,6 +137,7 @@
   .c-details div{padding:.85rem 0;border-bottom:1px solid rgba(250,246,240,.14)}
   .c-details div:last-child{border-bottom:none}
   .c-details small{display:block;font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-2);margin-bottom:.25rem}
+  .c-details a{display:block;overflow-wrap:anywhere;padding:.95rem 0;margin:-.95rem 0}
   .c-details a:hover{color:var(--gold-2)}
   .contact-cta{display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap}
 
@@ -153,13 +154,70 @@
     .steps{grid-template-columns:1fr 1fr}
     .menu,.about,.contact-grid{grid-template-columns:1fr}
     .about .photo img{height:380px}
-    .nav nav{display:none}
+    /* mobile header: logo + CTA row, nav becomes a swipeable second row */
+    .nav{flex-wrap:wrap;padding:.8rem 0 .85rem;row-gap:.5rem}
+    .nav nav{display:flex;order:3;flex-basis:100%;gap:1.5rem;overflow-x:auto;padding:.55rem 0 .3rem;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .nav nav::-webkit-scrollbar{display:none}
+    .nav nav a{padding:.7rem 0;white-space:nowrap}
+    html{scroll-padding-top:152px}
   }
   @media(max-width:600px){
     .cards,.quotes,.steps,.pillars{grid-template-columns:1fr}
+    .wrap{padding:0 20px}
     section{padding:4rem 0}
-    .hero-inner{padding-top:6rem}
-    .hero-stats{gap:1.4rem}
+
+    /* top bar: stacked + centred, phone link gets a real tap area */
+    .topbar .wrap{flex-direction:column;align-items:center;text-align:center;gap:0;padding-top:.45rem;padding-bottom:.45rem}
+    .topbar a{display:inline-block;padding:.62rem .4rem;margin:-.45rem 0}
+
+    /* header */
+    .logo{font-size:clamp(1.14rem,5.2vw,1.45rem)}
+    .nav .btn{padding:.74rem clamp(.8rem,3.4vw,1.15rem);font-size:clamp(.7rem,3.3vw,.8rem)}
+
+    /* hero */
+    .hero-inner{padding:6.5rem 0 3.6rem}
+    .hero .bg::after{background:linear-gradient(180deg,rgba(24,19,13,.36) 0%,rgba(24,19,13,.16) 38%,rgba(24,19,13,.8) 100%)}
+    .hero .eyebrow{font-size:.66rem;letter-spacing:.2em;line-height:1.9}
+    .hero h1{font-size:clamp(2.5rem,11.5vw,2.95rem);text-shadow:0 1px 16px rgba(24,19,13,.35)}
+    .hero p{font-size:1.03rem;text-shadow:0 1px 12px rgba(24,19,13,.45)}
+    .hero-cta{gap:.8rem;margin-top:1.9rem}
+    .hero-cta .btn{flex:1 1 100%;justify-content:center;padding:1.05rem 1.4rem}
+    .hero-stats{gap:1.1rem 1.7rem;margin-top:2.4rem}
+    .hero-stats b{font-size:1.45rem}
+    .hero-stats span{font-size:.68rem}
+
+    /* trust strip: centred wrap instead of ragged spread */
+    .strip .wrap{justify-content:center;text-align:center;gap:.55rem 1.3rem}
+
+    /* cards + menu */
+    .card img{height:215px}
+    .card .body{padding:1.4rem 1.35rem 1.6rem}
+    .menu-item{gap:1rem}
+    .menu-item h3{font-size:1.22rem}
+    .menu-item p{font-size:.9rem}
+
+    /* about / steps / quotes */
+    .about{gap:2.4rem}
+    .about .photo img{height:300px}
+    .step{padding:1.6rem 1.35rem}
+    .quote{padding:1.7rem 1.45rem}
+    .quote p{font-size:clamp(1.16rem,5.2vw,1.28rem)}
+
+    /* contact */
+    .c-details{padding:1.5rem 1.35rem}
+    .contact-cta .btn{flex:1 1 100%;justify-content:center;padding:1.05rem 1.4rem}
+
+    /* footer room so the WhatsApp float never covers the last lines */
+    footer.site{padding-bottom:5.6rem}
+
+    /* WhatsApp float: smaller, safe-area aware */
+    .wa-float{width:52px;height:52px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom))}
+    .wa-float svg{width:26px;height:26px}
+  }
+  @media(max-width:400px){
+    /* keep logo + header CTA on one row on the narrowest phones */
+    .nav .btn{letter-spacing:.08em;padding:.74rem .7rem}
+    .logo{font-size:1.08rem}
   }
 </style>
 </head>
