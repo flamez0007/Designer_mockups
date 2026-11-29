@@ -219,6 +219,30 @@
     .nav .btn{letter-spacing:.08em;padding:.74rem .7rem}
     .logo{font-size:1.08rem}
   }
+
+  /* === Round-2 mobile defect fixes (2026-11-29) === */
+  @media(max-width:960px){
+    .hero .hero-inner{box-sizing:border-box;width:100%;padding-left:20px;padding-right:20px}
+  }
+  @media(max-width:600px){
+    /* Topbar: single line — phone + appointment only, address hidden */
+    .topbar .wrap{flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:.5rem;padding-top:.45rem;padding-bottom:.45rem}
+    .topbar .wrap>span:first-child{display:none}
+    .topbar .wrap>span{white-space:nowrap;font-size:.72rem;letter-spacing:.06em}
+    /* Nav: all five links fit on one row, nothing cut off */
+    .nav nav{overflow:visible;flex-wrap:nowrap;justify-content:space-between;gap:.7rem;width:100%;font-size:.64rem;letter-spacing:.07em}
+    .nav nav a{white-space:nowrap;padding:.7rem 0}
+    /* Hero: real gutters, room above the WhatsApp float */
+    .hero .hero-inner{padding-top:6.5rem;padding-bottom:6.4rem}
+    .hero .eyebrow{font-size:.6rem;letter-spacing:.12em;line-height:1.6;white-space:nowrap}
+    .hero .hero-cta{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+    .hero .hero-cta .btn{flex:none;width:100%;white-space:normal;text-align:center;justify-content:center}
+    /* Hero stats: compact 3-across row with top border */
+    .hero .hero-stats{flex-wrap:nowrap;gap:.9rem;margin-top:2.2rem;padding-top:1.05rem;border-top:1px solid rgba(255,255,255,.35)}
+    .hero .hero-stats div{flex:1 1 0;border-left:none;padding-left:0}
+    .hero .hero-stats b{font-size:clamp(1.05rem,5vw,1.4rem)}
+    .hero .hero-stats span{font-size:.56rem;letter-spacing:.1em;line-height:1.5}
+  }
 </style>
 </head>
 <body>
