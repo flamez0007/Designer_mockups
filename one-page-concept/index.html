@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crumb &amp; Craft — Artisan Bakery &amp; Café, Portland OR</title>
+<meta name="description" content="Crumb & Craft is a neighbourhood artisan bakery and café in Portland, Oregon. Sourdough, small-batch pastries and single-origin coffee, baked fresh every morning.">
+<style>
+  :root{
+    --cream:#FBF5EC;
+    --cream-2:#F5EAD9;
+    --paper:#FFFDF8;
+    --espresso:#2B1D14;
+    --cocoa:#4A3423;
+    --muted:#7A6A5C;
+    --ember:#C05A1E;
+    --ember-dark:#9A4513;
+    --gold:#E9A13B;
+    --sage:#5F7052;
+    --line:#E8DCCB;
+    --radius:20px;
+    --shadow:0 10px 30px rgba(43,29,20,.10);
+    --shadow-lg:0 24px 60px rgba(43,29,20,.16);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--cream);
+    color:var(--espresso);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  img,svg{display:block;max-width:100%}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.12;letter-spacing:-.01em}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ember);
+  }
+  .eyebrow::before{content:"";width:26px;height:2px;background:var(--ember);border-radius:2px}
+  .section{padding:84px 0}
+  .section-head{max-width:640px;margin-bottom:44px}
+  .section-head h2{font-size:clamp(30px,4.4vw,44px);margin:14px 0 12px}
+  .section-head p{color:var(--muted);font-size:17px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:15px 26px;border-radius:999px;font-weight:700;font-size:16px;
+    border:2px solid transparent;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,background .15s ease;
+    white-space:nowrap;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn-primary{background:var(--ember);color:#fff;box-shadow:0 10px 24px rgba(192,90,30,.35)}
+  .btn-primary:hover{background:var(--ember-dark)}
+  .btn-ghost{background:transparent;color:var(--espresso);border-color:var(--espresso)}
+  .btn-ghost:hover{background:var(--espresso);color:#fff}
+  .btn-light{background:#fff;color:var(--espresso)}
+  .btn-light:hover{background:var(--cream-2)}
+
+  /* ---------- NAV ---------- */
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(251,245,236,.88);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
+  .brand{display:flex;align-items:center;gap:11px;font-family:Georgia,serif;font-size:21px;font-weight:700;letter-spacing:-.01em}
+  .brand small{display:block;font-family:system-ui,sans-serif;font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--ember);margin-top:1px}
+  .brand-mark{width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:var(--espresso);display:flex;align-items:center;justify-content:center}
+  .nav-links{display:flex;gap:30px;font-size:15px;font-weight:600;color:var(--cocoa)}
+  .nav-links a:hover{color:var(--ember)}
+  .nav-cta{padding:11px 20px;font-size:15px}
+
+  /* ---------- HERO ---------- */
+  .hero{padding:64px 0 72px;position:relative;overflow:hidden}
+  .hero::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(640px 420px at 85% 8%,rgba(233,161,59,.20),transparent 65%),
+               radial-gradient(520px 380px at 8% 92%,rgba(192,90,30,.10),transparent 60%);
+  }
+  .hero-grid{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+  .hero h1{font-size:clamp(42px,6.2vw,68px);margin:18px 0 18px}
+  .hero h1 em{font-style:italic;color:var(--ember)}
+  .hero p.lede{font-size:18px;color:var(--muted);max-width:520px;margin-bottom:30px}
+  .hero-actions{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:34px}
+  .trust{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .faces{display:flex}
+  .face{
+    width:40px;height:40px;border-radius:50%;border:3px solid var(--cream);
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:800;color:#fff;margin-left:-10px;
+  }
+  .face:first-child{margin-left:0}
+  .face.f1{background:#C05A1E}.face.f2{background:#5F7052}.face.f3{background:#8A6D3B}.face.f4{background:#7A4A2B}
+  .trust-text{font-size:14px;line-height:1.45}
+  .trust-text strong{font-size:15px}
+  .stars{color:var(--gold);letter-spacing:2px;font-size:14px}
+
+  .hero-art{position:relative}
+  .arch{
+    border-radius:999px 999px 28px 28px;overflow:hidden;
+    background:linear-gradient(168deg,#F3D9A8 0%,#E9A13B 46%,#C05A1E 100%);
+    box-shadow:var(--shadow-lg);aspect-ratio:4/4.6;position:relative;
+  }
+  .arch svg{width:100%;height:100%}
+  .badge{
+    position:absolute;background:var(--paper);border-radius:16px;box-shadow:var(--shadow);
+    padding:12px 16px;display:flex;align-items:center;gap:11px;font-size:14px;line-height:1.35;
+  }
+  .badge strong{display:block;font-size:15px}
+  .badge span{color:var(--muted);font-size:13px}
+  .badge-ico{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+  .badge-1{left:-26px;top:16%}
+  .badge-2{right:-18px;bottom:6%}
+  .badge-1 .badge-ico{background:#FBEEDC}
+  .badge-2 .badge-ico{background:#EAF0E4}
+
+  /* ---------- MARQUEE ---------- */
+  .strip{background:var(--espresso);color:#F3E7D3;overflow:hidden;padding:15px 0}
+  .strip-track{display:flex;gap:0;width:max-content;animation:scroll 26s linear infinite;white-space:nowrap;font-family:Georgia,serif;font-size:17px;font-style:italic}
+  .strip-track span{padding:0 18px}
+  .strip-track b{color:var(--gold);font-style:normal}
+  @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  /* ---------- MENU ---------- */
+  .menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .dish{
+    background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px 24px;box-shadow:0 4px 14px rgba(43,29,20,.04);
+    transition:transform .18s ease,box-shadow .18s ease;
+  }
+  .dish:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+  .dish-ico{width:56px;height:56px;border-radius:16px;background:var(--cream-2);display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+  .dish h3{font-size:21px;margin-bottom:6px}
+  .dish p{color:var(--muted);font-size:15px;margin-bottom:16px}
+  .dish-foot{display:flex;align-items:center;justify-content:space-between}
+  .price{font-family:Georgia,serif;font-size:21px;font-weight:700}
+  .tag{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sage);background:#EAF0E4;padding:5px 10px;border-radius:999px}
+  .tag.warm{color:var(--ember);background:#FBEEDC}
+  .coffee{
+    margin-top:22px;background:var(--espresso);border-radius:var(--radius);color:#F3E7D3;
+    padding:34px 36px;display:grid;grid-template-columns:1fr 1fr;gap:8px 48px;
+  }
+  .coffee h3{grid-column:1/-1;font-size:24px;color:#fff;margin-bottom:8px}
+  .coffee-row{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px dashed rgba(243,231,211,.25);font-size:16px}
+  .coffee-row:last-child{border-bottom:0}
+  .coffee-row span:last-child{font-family:Georgia,serif;font-weight:700;color:var(--gold)}
+
+  /* ---------- ABOUT ---------- */
+  .about{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .about-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:60px;align-items:center}
+  .about-art{border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-lg);background:linear-gradient(160deg,#EFE3C8,#E3C893);aspect-ratio:1/1.02}
+  .about-art svg{width:100%;height:100%}
+  .about-copy h2{font-size:clamp(30px,4vw,42px);margin:14px 0 16px}
+  .about-copy p{color:var(--muted);font-size:17px;margin-bottom:16px}
+  .about-copy p strong{color:var(--espresso)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px}
+  .stat{border-top:2px solid var(--ember);padding-top:14px}
+  .stat b{display:block;font-family:Georgia,serif;font-size:32px;line-height:1.1}
+  .stat span{font-size:14px;color:var(--muted)}
+
+  /* ---------- TESTIMONIALS ---------- */
+  .testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .quote{
+    background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:28px 26px;display:flex;flex-direction:column;gap:14px;
+  }
+  .quote p{font-family:Georgia,serif;font-size:19px;line-height:1.5;font-style:italic}
+  .quote-who{display:flex;align-items:center;gap:12px;margin-top:auto}
+  .quote-who .face{margin:0;border-color:var(--paper)}
+  .quote-who strong{display:block;font-size:15px}
+  .quote-who span{font-size:13px;color:var(--muted)}
+
+  /* ---------- ORDER CTA ---------- */
+  .order{
+    background:linear-gradient(135deg,#3A2417 0%,#2B1D14 55%,#4A2A14 100%);
+    color:#F7EFE2;border-radius:28px;padding:56px 52px;text-align:center;position:relative;overflow:hidden;
+  }
+  .order::before,.order::after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(233,161,59,.25)}
+  .order::before{width:340px;height:340px;top:-170px;left:-120px}
+  .order::after{width:280px;height:280px;bottom:-150px;right:-90px}
+  .order h2{font-size:clamp(30px,4.6vw,46px);color:#fff;margin:14px 0 14px;position:relative}
+  .order p{color:#D9C8B2;max-width:560px;margin:0 auto 28px;font-size:17px;position:relative}
+  .order .eyebrow{color:var(--gold);justify-content:center}
+  .order .eyebrow::before{background:var(--gold)}
+  .order-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;position:relative}
+  .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:28px;position:relative}
+  .chip{border:1px solid rgba(247,239,226,.35);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600}
+
+  /* ---------- VISIT / FOOTER ---------- */
+  .visit-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;padding-bottom:64px}
+  .visit h2{font-size:clamp(28px,3.6vw,38px);margin:14px 0 12px}
+  .visit p{color:var(--muted);font-size:17px;margin-bottom:22px}
+  .hours{width:100%;border-collapse:collapse;font-size:16px}
+  .hours td{padding:12px 0;border-bottom:1px solid var(--line)}
+  .hours td:last-child{text-align:right;font-weight:700}
+  .hours tr:last-child td{border-bottom:0}
+  .contact-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:30px;box-shadow:var(--shadow)}
+  .contact-card h3{font-size:22px;margin-bottom:18px}
+  .contact-row{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);font-size:16px;align-items:flex-start}
+  .contact-row:last-child{border-bottom:0}
+  .contact-row .ico{width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:var(--cream-2);display:flex;align-items:center;justify-content:center}
+  .contact-row strong{display:block;font-size:15px}
+  .contact-row span{color:var(--muted);font-size:15px}
+  footer{border-top:1px solid var(--line);padding:26px 0 34px}
+  .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+  .foot a{font-weight:600;color:var(--cocoa)}
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width:900px){
+    .hero-grid{grid-template-columns:1fr;gap:44px}
+    .hero{padding-top:48px}
+    .arch{max-width:460px;margin:0 auto}
+    .menu-grid{grid-template-columns:repeat(2,1fr)}
+    .about-grid,.visit-grid{grid-template-columns:1fr;gap:40px}
+    .testi-grid{grid-template-columns:1fr}
+    .coffee{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .section{padding:64px 0}
+    .nav-links{display:none}
+    .nav-cta{padding:10px 16px}
+    .menu-grid{grid-template-columns:1fr}
+    .hero-actions .btn{flex:1 1 auto}
+    .badge-1{left:0}
+    .badge-2{right:0}
+    .order{padding:44px 22px}
+    .coffee{padding:28px 24px}
+    .stats{grid-template-columns:repeat(3,1fr);gap:12px}
+    .stat b{font-size:26px}
+    .contact-card{padding:24px 20px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="Ember and Oak home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 21c-4 0-7-3-7-7 0-3 2-5.5 4-7-.5 2 .5 3.5 2 4.5C10 9 11 6.5 12 4c.8 2.5 2 4.5 4 6 1.5 1.5 2 3.5 2 5 0 4-3 6-6 6Z" fill="#E9A13B"/><path d="M12 21c-1.5-2-1.5-5 0-8" stroke="#FBF5EC" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </span>
+      <span>Crumb &amp; Craft<small>Bakery &amp; Café</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="#menu">Menu</a>
+      <a href="#story">Our Story</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#visit">Visit Us</a>
+    </nav>
+    <a class="btn btn-primary nav-cta" href="#order">Order Ahead</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">Artisan Bakery &amp; Café · Portland</span>
+        <h1>Slow mornings,<br><em>baked fresh</em><br>every day.</h1>
+        <p class="lede">Real bread, real butter, real coffee. Our sourdough ferments for 48 hours, our pastries are laminated by hand, and everything is out of the oven by 6&nbsp;am — gone by noon, most days.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#order">Order ahead — pickup today</a>
+          <a class="btn btn-ghost" href="#menu">See the daily bake</a>
+        </div>
+        <div class="trust">
+          <div class="faces" aria-hidden="true">
+            <span class="face f1">MR</span><span class="face f2">DK</span><span class="face f3">PS</span><span class="face f4">JT</span>
+          </div>
+          <div class="trust-text">
+            <span class="stars" aria-label="Rated 4.9 out of 5">★★★★★</span> <strong>4.9</strong> from 1,200+ neighbours<br>
+            Baked fresh from 6&nbsp;am · Beans roasted in-house
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-art">
+        <div class="arch" role="img" aria-label="Illustration of a fresh coffee, croissant and wheat under a warm morning sun">
+          <svg viewBox="0 0 400 460" fill="none" aria-hidden="true">
+            <defs>
+              <radialGradient id="sun" cx="50%" cy="28%" r="55%">
+                <stop offset="0%" stop-color="#FFF3D6"/><stop offset="100%" stop-color="#FFF3D6" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle cx="200" cy="128" r="108" fill="url(#sun)"/>
+            <circle cx="200" cy="128" r="46" fill="#FFF8E7"/>
+            <!-- wheat stalks -->
+            <g stroke="#8A6D3B" stroke-width="3" stroke-linecap="round">
+              <path d="M62 404 C 62 350 60 318 54 288"/>
+              <path d="M340 404 C 340 354 342 322 348 292"/>
+            </g>
+            <g fill="#D9A441">
+              <ellipse cx="54" cy="276" rx="9" ry="16" transform="rotate(-16 54 276)"/>
+              <ellipse cx="42" cy="300" rx="8" ry="14" transform="rotate(-36 42 300)"/>
+              <ellipse cx="68" cy="300" rx="8" ry="14" transform="rotate(18 68 300)"/>
+              <ellipse cx="348" cy="280" rx="9" ry="16" transform="rotate(14 348 280)"/>
+              <ellipse cx="336" cy="304" rx="8" ry="14" transform="rotate(-20 336 304)"/>
+              <ellipse cx="360" cy="304" rx="8" ry="14" transform="rotate(36 360 304)"/>
+            </g>
+            <!-- table -->
+            <ellipse cx="200" cy="412" rx="150" ry="15" fill="#B4551F" opacity=".28"/>
+            <!-- coffee cup, centred and clear of the badges -->
+            <g>
+              <path d="M168 228 c0-10 12-10 12-20 M198 228 c0-10 12-10 12-20" stroke="#FFFDF8" stroke-width="6" stroke-linecap="round" opacity=".9"/>
+              <path d="M140 244 h120 l-10 76 a12 12 0 0 1-12 10 h-76 a12 12 0 0 1-12-10 Z" fill="#FFFDF8"/>
+              <path d="M260 256 c24 0 24 32 0 36" stroke="#FFFDF8" stroke-width="10" fill="none" stroke-linecap="round"/>
+              <path d="M140 244 h120 l-2 16 h-116 Z" fill="#C05A1E"/>
+              <ellipse cx="200" cy="340" rx="78" ry="9" fill="#E8DCCB"/>
+            </g>
+            <!-- croissant, front-left -->
+            <g transform="translate(-24,-38)">
+              <path d="M96 380 c12-22 42-28 58-14 14 11 11 30-4 41-17 12-42 10-54-3-8-8-8-16 0-24Z" fill="#E9A13B"/>
+              <path d="M100 364 c4-8 14-10 20-4 M120 357 c5-7 14-8 19-2 M138 363 c5-6 13-5 17 1" stroke="#B4551F" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+              <path d="M100 388 c10 8 26 10 38 2 M106 400 c8 5 20 5 28 0" stroke="#B4551F" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7"/>
+            </g>
+            <!-- small berries, right -->
+            <circle cx="308" cy="392" r="9" fill="#7A4A2B"/><circle cx="326" cy="402" r="7" fill="#9A4513"/>
+          </svg>
+        </div>
+        <div class="badge badge-1">
+          <span class="badge-ico" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#C05A1E" stroke-width="2"/><path d="M12 7v5l3.5 2" stroke="#C05A1E" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <div><strong>Out of the oven 6am</strong><span>Fresh every morning</span></div>
+        </div>
+        <div class="badge badge-2">
+          <span class="badge-ico" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8Z" fill="#5F7052"/></svg>
+          </span>
+          <div><strong>4.9 ★ · 1,200+ reviews</strong><span>Portland's morning favourite</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STRIP -->
+  <div class="strip" aria-hidden="true">
+    <div class="strip-track">
+      <span>Fresh sourdough daily <b>✦</b> Small-batch pastries <b>✦</b> Single-origin coffee <b>✦</b> Stone-milled flour <b>✦</b> Baked at dawn <b>✦</b> Vegan &amp; gluten-free options <b>✦</b></span>
+      <span>Fresh sourdough daily <b>✦</b> Small-batch pastries <b>✦</b> Single-origin coffee <b>✦</b> Stone-milled flour <b>✦</b> Baked at dawn <b>✦</b> Vegan &amp; gluten-free options <b>✦</b></span>
+    </div>
+  </div>
+
+  <!-- MENU -->
+  <section class="section" id="menu">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">The Daily Bake</span>
+        <h2>What comes out of the oven today</h2>
+        <p>The menu changes with the seasons and the market. These are the regulars — the ones neighbours cross town for.</p>
+      </div>
+      <div class="menu-grid">
+        <article class="dish">
+          <div class="dish-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M3 14c0-3.5 4-6 9-6s9 2.5 9 6c0 1.5-1 2.5-2.5 2.5h-13C4 16.5 3 15.5 3 14Z" fill="#C05A1E"/><path d="M5 17.5h14M7 20h10" stroke="#C05A1E" stroke-width="1.8" stroke-linecap="round"/><path d="M8 11.5c.8-.8 1.8-.8 2.5 0M13 11c.8-.8 1.8-.8 2.5 0" stroke="#FBF5EC" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <h3>Country Sourdough</h3>
+          <p>48-hour ferment, stone-milled organic flour, crackling crust. The loaf that started it all.</p>
+          <div class="dish-foot"><span class="price">$9</span><span class="tag">Bestseller</span></div>
+        </article>
+        <article class="dish">
+          <div class="dish-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 15c2-5 6-8 8-8s6 3 8 8c-2 2.5-5 3.5-8 3.5S6 17.5 4 15Z" fill="#E9A13B"/><path d="M8 13.5c1-1.5 2.5-2 4-2M12 15.5c1.5-.5 3-1.5 3.5-3" stroke="#9A4513" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <h3>Butter Croissant</h3>
+          <p>Laminated over three days with cultured butter. Shattering layers, soft centre, gone by 9am.</p>
+          <div class="dish-foot"><span class="price">$4.50</span><span class="tag warm">Sells out fast</span></div>
+        </article>
+        <article class="dish">
+          <div class="dish-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" fill="#C05A1E"/><path d="M12 7.5c1.8 1 2.5 2.4 2.5 4.5s-1 3.5-2.5 4.5c-1.8-1-2.5-2.4-2.5-4.5S10.2 8.5 12 7.5Z" fill="#FBF5EC" opacity=".85"/><circle cx="12" cy="12" r="1.6" fill="#C05A1E"/></svg></div>
+          <h3>Cinnamon Morning Bun</h3>
+          <p>Brioche swirled with Saigon cinnamon, finished with a brown-butter glaze while still warm.</p>
+          <div class="dish-foot"><span class="price">$5</span><span class="tag">Weekend favourite</span></div>
+        </article>
+        <article class="dish">
+          <div class="dish-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 3c3 2 5 5 5 8.5S15 18 12 21s-5-3.5-5-9.5S9 5 12 3Z" fill="#5F7052"/><path d="M12 7v10M12 10c-1.5-.5-2.5-1.5-3-3M12 13c1.5-.5 2.5-1.5 3-3" stroke="#FBF5EC" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          <h3>Cardamom Knot</h3>
+          <p>Swedish-style knot with green cardamom and pearl sugar. Best with a flat white.</p>
+          <div class="dish-foot"><span class="price">$5.50</span><span class="tag">New</span></div>
+        </article>
+        <article class="dish">
+          <div class="dish-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 13h16l-2 6a2 2 0 0 1-2 1.5h-8A2 2 0 0 1 6 19Z" fill="#8A6D3B"/><path d="M4 13c0-2 1-3.5 3-4s4-2 5-4c1 2 3 3.5 5 4s3 2 3 4" fill="#E9A13B"/><circle cx="9" cy="8" r="1.4" fill="#C05A1E"/><circle cx="14" cy="6.5" r="1.4" fill="#C05A1E"/></svg></div>
+          <h3>Seasonal Galette</h3>
+          <p>Flaky pastry, whatever the market brought this week — right now, roasted pear &amp; hazelnut.</p>
+          <div class="dish-foot"><span class="price">$7</span><span class="tag warm">This week only</span></div>
+        </article>
+        <article class="dish">
+          <div class="dish-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M5 20V9l7-5 7 5v11Z" fill="#7A4A2B"/><path d="M5 12h14M9 20v-5h6v5" stroke="#FBF5EC" stroke-width="1.6" stroke-linecap="round"/><path d="M12 4v4" stroke="#E9A13B" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <h3>Chocolate Babka</h3>
+          <p>Dark chocolate and hazelnut, twisted by hand and baked in the loaf pan. A whole loaf to share.</p>
+          <div class="dish-foot"><span class="price">$8</span><span class="tag">By the loaf</span></div>
+        </article>
+      </div>
+
+      <div class="coffee">
+        <h3>Coffee, roasted in-house</h3>
+        <div class="coffee-row"><span>Espresso</span><span>$3.50</span></div>
+        <div class="coffee-row"><span>Flat White</span><span>$5</span></div>
+        <div class="coffee-row"><span>Cortado</span><span>$4.50</span></div>
+        <div class="coffee-row"><span>Mocha</span><span>$5.50</span></div>
+        <div class="coffee-row"><span>Drip of the Day</span><span>$3</span></div>
+        <div class="coffee-row"><span>Matcha Latte</span><span>$5.50</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="section about" id="story">
+    <div class="wrap about-grid">
+      <div class="about-art" role="img" aria-label="Illustration of the bakery oven with fresh loaves and wheat">
+        <svg viewBox="0 0 460 470" fill="none" aria-hidden="true">
+          <rect width="460" height="470" fill="#EFE3C8"/>
+          <circle cx="230" cy="170" r="130" fill="#E9A13B" opacity=".32"/>
+          <circle cx="230" cy="170" r="78" fill="#FFF8E7" opacity=".7"/>
+          <!-- steam -->
+          <path d="M180 108c0-12 12-12 12-24M224 98c0-12 12-12 12-24M268 108c0-12 12-12 12-24" stroke="#8A6D3B" stroke-width="4" stroke-linecap="round"/>
+          <!-- table shadow -->
+          <ellipse cx="230" cy="392" rx="170" ry="16" fill="#B4551F" opacity=".22"/>
+          <!-- wooden board -->
+          <rect x="62" y="330" width="336" height="30" rx="15" fill="#8A6D3B"/>
+          <rect x="62" y="330" width="336" height="12" rx="6" fill="#A08055"/>
+          <!-- round sourdough loaf -->
+          <g>
+            <path d="M118 330 C 118 258 168 214 230 214 C 292 214 342 258 342 330 Z" fill="#D9A441"/>
+            <path d="M118 330 C 118 258 168 214 230 214 C 292 214 342 258 342 330 Z" fill="#C98F2E" opacity=".35"/>
+            <path d="M150 300 C 170 268 200 252 230 250" stroke="#F5EAD9" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+            <path d="M168 296 c10-12 24-20 38-22 M206 282 c10-8 22-12 34-12 M246 276 c10-4 20-4 28-2" stroke="#9A4513" stroke-width="4" stroke-linecap="round"/>
+            <path d="M138 318 c6-2 12-2 18 0 M286 318 c6-2 12-2 18 0" stroke="#9A4513" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+          </g>
+          <!-- wheat stalks -->
+          <g stroke="#8A6D3B" stroke-width="3" stroke-linecap="round">
+            <path d="M52 420 C 52 380 50 350 44 322"/>
+            <path d="M412 420 C 412 382 414 354 420 326"/>
+          </g>
+          <g fill="#D9A441">
+            <ellipse cx="44" cy="308" rx="8" ry="15" transform="rotate(-16 44 308)"/>
+            <ellipse cx="32" cy="332" rx="7" ry="13" transform="rotate(-36 32 332)"/>
+            <ellipse cx="58" cy="332" rx="7" ry="13" transform="rotate(18 58 332)"/>
+            <ellipse cx="420" cy="312" rx="8" ry="15" transform="rotate(14 420 312)"/>
+            <ellipse cx="408" cy="336" rx="7" ry="13" transform="rotate(-20 408 336)"/>
+            <ellipse cx="432" cy="336" rx="7" ry="13" transform="rotate(36 432 336)"/>
+          </g>
+          <!-- small coffee cup on the board -->
+          <g>
+            <path d="M352 296 h44 l-4 26 a5 5 0 0 1-5 4 h-26 a5 5 0 0 1-5-4 Z" fill="#FFFDF8"/>
+            <path d="M396 301 c10 0 10 13 0 14" stroke="#FFFDF8" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M352 296 h44 l-1 6 h-42 Z" fill="#C05A1E"/>
+            <ellipse cx="374" cy="330" rx="26" ry="3.5" fill="#E8DCCB"/>
+          </g>
+          <!-- scattered flour + berries -->
+          <circle cx="100" cy="372" r="5" fill="#FFFDF8" opacity=".9"/><circle cx="116" cy="380" r="4" fill="#FFFDF8" opacity=".8"/>
+          <circle cx="330" cy="376" r="6" fill="#7A4A2B"/><circle cx="344" cy="384" r="4.5" fill="#9A4513"/>
+        </svg>
+      </div>
+      <div class="about-copy">
+        <span class="eyebrow">Our Story</span>
+        <h2>One oven, a borrowed mixer, and a stubborn idea.</h2>
+        <p>Crumb &amp; Craft started in 2019 with <strong>one oven, a borrowed mixer and a stubborn idea</strong>: that a neighbourhood bakery should bake everything from scratch, every single morning — no frozen dough, no shortcuts, no exceptions.</p>
+        <p>Five years on, the oven is bigger and the mixer is ours, but the rule hasn't changed. Our flour comes from a family mill two hours away. Our butter is cultured. Our coffee is roasted two doors down, in the same building, by people who know your name.</p>
+        <p>Come in before 9am and you'll catch the first sourdough coming out. Come in after noon and you'll understand why regulars set an alarm.</p>
+        <div class="stats">
+          <div class="stat"><b>2019</b><span>Founded in Portland</span></div>
+          <div class="stat"><b>26</b><span>Bakes on the daily menu</span></div>
+          <div class="stat"><b>0</b><span>Shortcuts, ever</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section class="section" id="reviews">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Reviews</span>
+        <h2>What the neighbourhood says</h2>
+        <p>4.9 stars across 1,200+ reviews — here is what people keep coming back for.</p>
+      </div>
+      <div class="testi-grid">
+        <blockquote class="quote">
+          <span class="stars" aria-label="5 out of 5 stars">★★★★★</span>
+          <p>“The sourdough alone is worth the walk across town. I've been coming since they opened and I've never once had a stale anything.”</p>
+          <div class="quote-who"><span class="face f1">MR</span><div><strong>Maya R.</strong><span>Regular since 2021</span></div></div>
+        </blockquote>
+        <blockquote class="quote">
+          <span class="stars" aria-label="5 out of 5 stars">★★★★★</span>
+          <p>“Best croissant outside Paris, and I'm not exaggerating. The flat white is the real deal too. My Saturday ritual, rain or shine.”</p>
+          <div class="quote-who"><span class="face f2">DK</span><div><strong>Daniel K.</strong><span>Weekend regular</span></div></div>
+        </blockquote>
+        <blockquote class="quote">
+          <span class="stars" aria-label="5 out of 5 stars">★★★★★</span>
+          <p>“They remembered my order on day two and my daughter's name on day three. It feels less like a café and more like a second kitchen.”</p>
+          <div class="quote-who"><span class="face f3">PS</span><div><strong>Priya S.</strong><span>Orders ahead every Friday</span></div></div>
+        </blockquote>
+      </div>
+    </div>
+  </section>
+
+  <!-- ORDER CTA -->
+  <section class="section" id="order" style="padding-top:0">
+    <div class="wrap">
+      <div class="order">
+        <span class="eyebrow">Order Ahead</span>
+        <h2>Skip the queue.<br>Your bake, boxed &amp; waiting.</h2>
+        <p>Order by 8pm tonight and pick up tomorrow from 7am. Big gathering? We cater — sourdough, pastries and coffee for 10 to 100 people.</p>
+        <div class="order-actions">
+          <a class="btn btn-light" href="#visit">Order for pickup</a>
+          <a class="btn btn-ghost" href="#visit" style="border-color:#F7EFE2;color:#F7EFE2">Ask about catering</a>
+        </div>
+        <div class="chips">
+          <span class="chip">Pickup 7am – 2pm</span>
+          <span class="chip">Order by 8pm the night before</span>
+          <span class="chip">Catering for 10–100 people</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISIT -->
+  <section class="visit" id="visit">
+    <div class="wrap visit-grid">
+      <div>
+        <span class="eyebrow">Visit Us</span>
+        <h2>Come say hello — the coffee's on.</h2>
+        <p>We're on Alder Street, two blocks from the park, with a sunny window seat that's first-come, first-served. Dogs welcome on the patio.</p>
+        <table class="hours">
+          <tr><td>Monday – Friday</td><td>7:00am – 3:00pm</td></tr>
+          <tr><td>Saturday</td><td>8:00am – 3:00pm</td></tr>
+          <tr><td>Sunday</td><td>8:00am – 2:00pm</td></tr>
+        </table>
+      </div>
+      <div class="contact-card">
+        <h3>Find us</h3>
+        <div class="contact-row">
+          <span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z" stroke="#C05A1E" stroke-width="1.8"/><circle cx="12" cy="10" r="2.6" stroke="#C05A1E" stroke-width="1.8"/></svg></span>
+          <div><strong>214 Alder Street</strong><span>Portland, OR 97204 · Two blocks from the park</span></div>
+        </div>
+        <div class="contact-row">
+          <span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" stroke="#C05A1E" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+          <div><strong>(503) 555-0184</strong><span>Call or text — we answer during opening hours</span></div>
+        </div>
+        <div class="contact-row">
+          <span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="#C05A1E" stroke-width="1.8"/><path d="m4 7 8 6 8-6" stroke="#C05A1E" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <div><strong>hello@crumbandcraft.com</strong><span>Orders, catering &amp; wholesale enquiries</span></div>
+        </div>
+        <div class="contact-row">
+          <span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#C05A1E" stroke-width="1.8"/><path d="M12 7v5l3.5 2" stroke="#C05A1E" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <div><strong>First bake out at 6am</strong><span>Pastries sell out most mornings — order ahead to be sure</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>© 2026 Crumb &amp; Craft Bakery &amp; Café · Portland, OR</span>
+    <span>Concept website by <a href="https://flamez0007.github.io/Designer_mockups/portfolio/">Sammy — Web &amp; Brand Designer</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
