@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ember &amp; Oak — Wood-Fired Kitchen &amp; Bar · Kirkwood, Atlanta</title>
+<meta name="description" content="Ember & Oak is a neighbourhood wood-fired kitchen in Kirkwood, Atlanta. Seasonal menu, WhatsApp ordering, reservations and private dining.">
+<style>
+  :root{
+    --cream:#FAF5EC; --paper:#FFFDF7; --ink:#1F2A24; --ink-soft:#3D4A42;
+    --ember:#BC4B24; --ember-dark:#9A3A1A; --brass:#A9853B; --sage:#5C6B5A;
+    --green:#223129; --green-soft:#2E4234; --line:#E5DCCB; --gold:#C9A24B;
+    --wa:#1FA855;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  img,svg{display:block;max-width:100%}
+  a{color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  .hero-grid>*,.about-grid>*,.wa-grid>*,.res-grid>*,.visit-grid>*,.qr-card>*,.facts>*{min-width:0}
+  h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif;font-weight:500;line-height:1.12;letter-spacing:-.01em}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--ember)}
+  .section{padding:72px 0}
+  .section-head{max-width:640px;margin-bottom:40px}
+  .section-head h2{font-size:clamp(1.9rem,5vw,2.7rem);margin:12px 0 14px}
+  .section-head p{color:var(--ink-soft);font-size:17px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:14px 24px;border-radius:999px;border:1px solid transparent;font-size:15.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .15s ease,background .15s ease,border-color .15s ease;white-space:nowrap}
+  .btn:active{transform:scale(.97)}
+  .btn-ember{background:var(--ember);color:#fff}
+  .btn-ember:hover{background:var(--ember-dark)}
+  .btn-ghost{border-color:var(--ink);color:var(--ink);background:transparent}
+  .btn-ghost:hover{background:var(--ink);color:var(--cream)}
+  .btn-wa{background:var(--wa);color:#fff}
+  .btn-wa:hover{background:#178A44}
+  .btn-light{background:var(--cream);color:var(--ink)}
+  .btn-light:hover{background:#fff}
+  .btn svg{width:19px;height:19px;flex:none}
+
+  /* ---------- announcement + header ---------- */
+  .announce{background:var(--green);color:#EFE7D3;text-align:center;font-size:13.5px;letter-spacing:.04em;padding:9px 16px}
+  .announce b{color:var(--gold);font-weight:700}
+  header.site{position:sticky;top:0;z-index:50;background:rgba(250,245,236,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .header-in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 20px;max-width:1120px;margin:0 auto}
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+  .logo-mark{width:40px;height:40px;flex:none;border-radius:12px;background:var(--green);display:flex;align-items:center;justify-content:center}
+  .logo-mark svg{width:24px;height:24px}
+  .logo-name{font-family:Georgia,serif;font-size:21px;font-weight:600;line-height:1.05;letter-spacing:.01em}
+  .logo-name small{display:block;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:10px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--ember)}
+  .header-cta{display:flex;align-items:center;gap:10px}
+  .header-phone{display:none;font-weight:700;font-size:15px;text-decoration:none}
+  nav.strip{border-top:1px solid var(--line);background:var(--cream)}
+  .navrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:9px 20px;max-width:1120px;margin:0 auto}
+  .navrow::-webkit-scrollbar{display:none}
+  .navrow a{flex:none;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:600;text-decoration:none;color:var(--ink-soft)}
+  .navrow a:hover{background:#F0E8D8;color:var(--ink)}
+
+  /* ---------- hero ---------- */
+  .hero{padding:56px 0 64px;background:radial-gradient(1100px 500px at 85% -10%,#F3E3C8 0%,transparent 55%),var(--cream)}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:52px;align-items:center}
+  .hero h1{font-size:clamp(2.5rem,7.2vw,4.1rem);margin:16px 0 18px}
+  .hero h1 em{color:var(--ember);font-style:italic}
+  .hero p.lede{font-size:18.5px;color:var(--ink-soft);max-width:520px;margin-bottom:28px}
+  .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:26px}
+  .trust{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:14.5px;color:var(--ink-soft)}
+  .trust .stars{color:var(--brass);letter-spacing:2px;font-size:15px}
+  .trust b{color:var(--ink)}
+  .status-pill{display:inline-flex;align-items:center;gap:7px;background:#EAF3E7;border:1px solid #CBE0C2;color:#2C5B2E;font-size:13.5px;font-weight:700;padding:6px 12px;border-radius:999px}
+  .status-pill .dot{width:8px;height:8px;border-radius:50%;background:#2E7D32;flex:none}
+  .status-pill.closed{background:#F6E8E2;border-color:#EBCFC0;color:#8A3A1D}
+  .status-pill.closed .dot{background:#B4552D}
+  .hero-art{position:relative}
+  .hero-frame{border-radius:28px 28px 28px 6px;overflow:hidden;background:var(--green);box-shadow:0 24px 60px rgba(31,42,36,.28)}
+  .hero-card{position:absolute;left:-14px;bottom:22px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 14px 34px rgba(31,42,36,.18);max-width:250px}
+  .hero-card .hc-top{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ember);margin-bottom:5px}
+  .hero-card p{font-family:Georgia,serif;font-size:16.5px;line-height:1.35}
+  .hero-card span{display:block;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:12.5px;color:var(--ink-soft);margin-top:5px}
+
+  /* ---------- info strip ---------- */
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:-8px}
+  .fact{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+  .fact h3{font-size:19px;margin-bottom:4px}
+  .fact p{font-size:14.5px;color:var(--ink-soft)}
+  .fact .f-ico{width:38px;height:38px;border-radius:11px;background:#F3E9D6;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+  .fact .f-ico svg{width:21px;height:21px}
+
+  /* ---------- about ---------- */
+  .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+  .about-copy h2{font-size:clamp(1.9rem,5vw,2.6rem);margin:12px 0 16px}
+  .about-copy p{color:var(--ink-soft);margin-bottom:14px}
+  .about-copy p strong{color:var(--ink)}
+  .quote{border-left:3px solid var(--ember);padding:6px 0 6px 18px;margin:22px 0 4px;font-family:Georgia,serif;font-size:19px;line-height:1.45}
+  .quote span{display:block;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:13.5px;color:var(--ink-soft);margin-top:8px}
+  .about-art{border-radius:24px;overflow:hidden;background:#F1E7D2;box-shadow:0 18px 44px rgba(31,42,36,.14)}
+
+  /* ---------- menu ---------- */
+  .menu-sec{background:var(--green);color:#F3EDE0}
+  .menu-sec .section-head p{color:#C9C2B2}
+  .menu-sec .eyebrow{color:var(--gold)}
+  .menu-sec .section-head h2{color:#FBF7EC}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:34px}
+  .tab{padding:10px 18px;border-radius:999px;border:1px solid #4A5C4C;background:transparent;color:#E9E2D2;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit}
+  .tab:hover{border-color:var(--gold);color:#fff}
+  .tab.active{background:var(--ember);border-color:var(--ember);color:#fff}
+  .panel{display:none}
+  .panel.active{display:block}
+  .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 56px}
+  .dish{display:flex;justify-content:space-between;gap:18px;padding:17px 0;border-bottom:1px solid #3A4A3E}
+  .dish h3{font-size:18.5px;color:#FBF7EC}
+  .dish h3 .tag{display:inline-block;vertical-align:middle;margin-left:7px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.08em;padding:2px 7px;border-radius:99px;border:1px solid #6B7F6E;color:#C9D2C4;text-transform:uppercase}
+  .dish h3 .tag.pick{border-color:var(--gold);color:var(--gold)}
+  .dish p{font-size:14.5px;color:#C9C2B2;margin-top:4px;max-width:420px}
+  .price{font-family:Georgia,serif;font-size:18px;color:var(--gold);white-space:nowrap;padding-top:2px}
+  .menu-note{margin-top:26px;font-size:14px;color:#A9A294}
+  .menu-note a{color:var(--gold)}
+
+  /* ---------- QR card ---------- */
+  .qr-card{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:34px;display:grid;grid-template-columns:200px 1fr;gap:34px;align-items:center;margin-top:56px;box-shadow:0 16px 40px rgba(31,42,36,.10)}
+  .qr-box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px}
+  .qr-box svg{width:100%;height:auto}
+  .qr-card h3{font-size:24px;margin:10px 0 10px;color:var(--ink)}
+  .qr-card p{color:var(--ink-soft);margin-bottom:16px;max-width:560px}
+  .qr-card .qr-link{font-weight:700;color:var(--ember);text-decoration:none;overflow-wrap:anywhere}
+  .qr-card .qr-link:hover{text-decoration:underline}
+
+  /* ---------- WhatsApp ordering ---------- */
+  .wa-sec{background:var(--cream)}
+  .wa-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+  .wa-grid h2{font-size:clamp(1.9rem,5vw,2.6rem);margin:12px 0 16px}
+  .wa-grid .lede{color:var(--ink-soft);margin-bottom:26px}
+  .steps{display:flex;flex-direction:column;gap:0;margin-bottom:28px}
+  .step{display:flex;gap:16px;padding:15px 0;border-bottom:1px solid var(--line)}
+  .step:last-child{border-bottom:0}
+  .step-num{width:36px;height:36px;flex:none;border-radius:50%;background:var(--green);color:#FBF7EC;font-family:Georgia,serif;font-size:17px;display:flex;align-items:center;justify-content:center}
+  .step h3{font-size:17.5px;margin-bottom:2px}
+  .step p{font-size:14.5px;color:var(--ink-soft)}
+  .wa-panel{background:var(--green);border-radius:24px;padding:34px 30px;color:#F3EDE0;text-align:center}
+  .wa-panel .wa-ico{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:var(--wa);display:flex;align-items:center;justify-content:center}
+  .wa-panel .wa-ico svg{width:34px;height:34px}
+  .wa-panel h3{font-size:23px;color:#FBF7EC;margin-bottom:8px}
+  .wa-panel p{font-size:15px;color:#C9C2B2;margin-bottom:22px}
+  .wa-panel .btn{width:100%}
+  .wa-panel small{display:block;margin-top:14px;font-size:13px;color:#A9A294}
+
+  /* ---------- reservations ---------- */
+  .res-sec{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .res-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:start}
+  .res-grid h2{font-size:clamp(1.9rem,5vw,2.6rem);margin:12px 0 16px}
+  .res-grid .lede{color:var(--ink-soft);margin-bottom:20px}
+  .res-list{list-style:none}
+  .res-list li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15.5px}
+  .res-list li:last-child{border-bottom:0}
+  .res-list svg{width:20px;height:20px;flex:none;margin-top:2px}
+  .res-list b{font-weight:700}
+  form.book{background:var(--cream);border:1px solid var(--line);border-radius:22px;padding:28px}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px}
+  .field input,.field select,.field textarea{width:100%;padding:13px 14px;border:1px solid #D8CFBB;border-radius:12px;background:#fff;font-size:16px;font-family:inherit;color:var(--ink)}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--ember);outline-offset:1px;border-color:var(--ember)}
+  .field textarea{resize:vertical;min-height:74px}
+  form.book .btn{width:100%;margin-top:4px}
+  .form-fine{font-size:13px;color:var(--ink-soft);text-align:center;margin-top:12px}
+  .book-done{display:none;background:#EAF3E7;border:1px solid #CBE0C2;border-radius:22px;padding:34px 28px;text-align:center}
+  .book-done.show{display:block}
+  .book-done .tick{width:56px;height:56px;margin:0 auto 16px;border-radius:50%;background:#2E7D32;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px}
+  .book-done h3{font-size:22px;margin-bottom:8px}
+  .book-done p{color:var(--ink-soft);font-size:15.5px}
+  .book-done .btn{margin-top:20px}
+
+  /* ---------- testimonials ---------- */
+  .testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .testi{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:26px}
+  .testi .stars{color:var(--brass);letter-spacing:2px;margin-bottom:12px}
+  .testi p{font-family:Georgia,serif;font-size:17.5px;line-height:1.5;margin-bottom:16px}
+  .testi .who{font-size:14px;color:var(--ink-soft)}
+  .testi .who b{color:var(--ink);display:block;font-size:15px}
+
+  /* ---------- events strip ---------- */
+  .events{background:var(--ember);color:#FFF3EA;border-radius:26px;padding:40px;display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center}
+  .events h2{font-size:clamp(1.5rem,4vw,2.1rem);color:#fff;margin-bottom:8px}
+  .events p{color:#FBDCC9;max-width:560px}
+  .events .btn{flex:none}
+
+  /* ---------- visit ---------- */
+  .visit-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
+  .visit-grid h2{font-size:clamp(1.9rem,5vw,2.6rem);margin:12px 0 20px}
+  .hours{width:100%;border-collapse:collapse;margin-bottom:26px}
+  .hours td{padding:11px 0;border-bottom:1px solid var(--line);font-size:15.5px}
+  .hours td:last-child{text-align:right;font-weight:600}
+  .hours tr.today td{color:var(--ember);font-weight:700}
+  .contact-line{display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:15.5px}
+  .contact-line svg{width:20px;height:20px;flex:none;margin-top:2px}
+  .contact-line a{font-weight:700;text-decoration:none}
+  .contact-line a:hover{text-decoration:underline}
+  .map-card{border-radius:22px;overflow:hidden;border:1px solid var(--line);box-shadow:0 16px 40px rgba(31,42,36,.12)}
+  .map-card .map-foot{background:var(--paper);padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .map-card .map-foot p{font-size:14.5px;color:var(--ink-soft)}
+  .map-card .map-foot a{font-weight:700;color:var(--ember);text-decoration:none;white-space:nowrap}
+  .map-card .map-foot a:hover{text-decoration:underline}
+
+  /* ---------- footer ---------- */
+  footer{background:var(--green);color:#C9C2B2;padding:56px 0 30px}
+  .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px;margin-bottom:40px}
+  .foot-grid h3{color:#FBF7EC;font-size:19px;margin-bottom:14px}
+  .foot-grid p,.foot-grid a{font-size:14.5px;color:#C9C2B2;text-decoration:none}
+  .foot-grid a{display:block;padding:4px 0}
+  .foot-grid a:hover{color:#fff}
+  .foot-logo{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .foot-logo .logo-name{color:#FBF7EC}
+  .socials{display:flex;gap:10px;margin-top:18px}
+  .socials a{width:38px;height:38px;border-radius:50%;border:1px solid #4A5C4C;display:flex;align-items:center;justify-content:center;padding:0}
+  .socials a:hover{border-color:var(--gold)}
+  .socials svg{width:18px;height:18px}
+  .foot-base{border-top:1px solid #3A4A3E;padding-top:22px;font-size:13px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+  .foot-base a{color:var(--gold);text-decoration:none}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:900px){
+    .hero-grid{grid-template-columns:1fr;gap:36px}
+    .hero-art{max-width:560px}
+    .about-grid,.wa-grid,.res-grid,.visit-grid{grid-template-columns:1fr;gap:36px}
+    .menu-grid{grid-template-columns:1fr;gap:0}
+    .facts{grid-template-columns:1fr 1fr}
+    .testi-grid{grid-template-columns:1fr}
+    .events{grid-template-columns:1fr}
+    .foot-grid{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:640px){
+    body{font-size:16px}
+    .section{padding:56px 0}
+    .header-phone{display:none}
+    .header-in{padding:11px 20px}
+    .btn{padding:13px 20px;font-size:15px}
+    .hero{padding:40px 0 52px}
+    .hero-cta .btn{flex:1 1 46%}
+    .hero-card{left:10px;bottom:12px;max-width:220px;padding:11px 13px}
+    .facts{grid-template-columns:1fr}
+    .qr-card{grid-template-columns:1fr;padding:26px 22px;gap:22px;text-align:center}
+    .qr-box{max-width:200px;margin:0 auto}
+    .qr-card p{margin-left:auto;margin-right:auto}
+    .form-row{grid-template-columns:1fr}
+    form.book{padding:22px 18px}
+    .events{padding:30px 22px}
+    .foot-grid{grid-template-columns:1fr}
+    .wa-panel{padding:28px 20px}
+  }
+</style>
+</head>
+<body>
+
+<div class="announce">Now serving dinner <b>Tue–Sun from 5 PM</b> &nbsp;·&nbsp; Wood-fired kitchen &nbsp;·&nbsp; Happy hour Tue–Fri, 4–6 PM</div>
+
+<header class="site">
+  <div class="header-in">
+    <a class="logo" href="#top" aria-label="Ember and Oak — home">
+      <span class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5c.8 3.2-.6 5.3-2.4 6.9C8 11 7 12.6 7 14.5a5 5 0 0 0 10 0c0-1.4-.6-2.6-1.5-3.6-.4 1-.9 1.6-1.8 2 .5-2.9-.4-7.4-1.7-10.4Z" fill="#E8A33D"/><path d="M12 21.5a3.2 3.2 0 0 1-3.2-3.2c0-1.9 1.4-3 3.2-4.7 1.8 1.7 3.2 2.8 3.2 4.7A3.2 3.2 0 0 1 12 21.5Z" fill="#F4E3C0"/></svg>
+      </span>
+      <span class="logo-name">Ember &amp; Oak<small>Wood-fired kitchen</small></span>
+    </a>
+    <div class="header-cta">
+      <a class="header-phone" href="tel:+14045550182">(404) 555-0182</a>
+      <a class="btn btn-ember" href="#reserve">Book a table</a>
+    </div>
+  </div>
+  <nav class="strip" aria-label="Sections">
+    <div class="navrow">
+      <a href="#menu">Menu</a>
+      <a href="#qr">Tonight's menu</a>
+      <a href="#order">Order on WhatsApp</a>
+      <a href="#reserve">Reservations</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#visit">Hours &amp; location</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- ================= HERO ================= -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">Wood-fired kitchen &amp; bar · Kirkwood, Atlanta</p>
+        <h1>Dinner, cooked over <em>live fire.</em></h1>
+        <p class="lede">Seasonal dishes from a wood oven, natural wines, and a room that feels like the neighbourhood's front porch. Walk-ins welcome — the fire's already lit.</p>
+        <div class="hero-cta">
+          <a class="btn btn-ember" href="#reserve">Book a table</a>
+          <a class="btn btn-wa" href="https://wa.me/14045550182?text=Hi%20Ember%20%26%20Oak!%20I%27d%20like%20to%20place%20an%20order%20for%20pickup." target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2Zm0 18.13h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.54-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.13-1.47-.72-1.69-.8-.23-.09-.4-.13-.56.12-.17.25-.64.8-.78.97-.15.17-.29.19-.54.06-.25-.12-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.55.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29Z"/></svg>
+            Order on WhatsApp
+          </a>
+        </div>
+        <div class="trust">
+          <span class="stars" aria-label="4.9 out of 5 stars">★★★★★</span>
+          <span><b>4.9</b> · 800+ reviews</span>
+          <span class="status-pill" id="openStatus"><span class="dot"></span><span id="openStatusText">Open Tue–Sun · Dinner from 5 PM</span></span>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="hero-frame">
+          <svg viewBox="0 0 600 520" role="img" aria-label="Illustration of a cloche serving dish over glowing embers" style="width:100%;height:auto">
+            <rect width="600" height="520" fill="#223129"/>
+            <circle cx="300" cy="250" r="190" fill="#2E4234"/>
+            <circle cx="300" cy="250" r="190" fill="none" stroke="#C9A24B" stroke-opacity=".35" stroke-width="1.5"/>
+            <circle cx="300" cy="250" r="150" fill="none" stroke="#C9A24B" stroke-opacity=".22" stroke-width="1"/>
+            <g stroke="#E8A33D" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9">
+              <path d="M262 330 q-6 -18 8 -26 q4 12 -8 26Z" fill="#E8A33D" stroke="none"/>
+              <path d="M300 336 q-8 -22 8 -32 q6 14 -8 32Z" fill="#E8A33D" stroke="none"/>
+              <path d="M338 330 q6 -18 -8 -26 q-4 12 8 26Z" fill="#E8A33D" stroke="none"/>
+            </g>
+            <g fill="#BC4B24"><ellipse cx="250" cy="352" rx="26" ry="9"/><ellipse cx="300" cy="358" rx="30" ry="10"/><ellipse cx="350" cy="352" rx="26" ry="9"/></g>
+            <g fill="#8A3A1A"><ellipse cx="272" cy="344" rx="14" ry="6"/><ellipse cx="326" cy="344" rx="14" ry="6"/></g>
+            <g stroke="#F4E3C0" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85">
+              <path d="M180 300 q60 -26 120 -4 q60 22 120 -4"/>
+              <path d="M210 380 q50 18 100 2 q40 -12 80 2"/>
+            </g>
+            <g>
+              <path d="M300 118 c-52 0 -86 40 -86 92 v10 h172 v-10 c0 -52 -34 -92 -86 -92Z" fill="#EFE6D2"/>
+              <path d="M300 118 c-52 0 -86 40 -86 92 v10 h172 v-10 c0 -52 -34 -92 -86 -92Z" fill="none" stroke="#C9A24B" stroke-width="2"/>
+              <rect x="292" y="96" width="16" height="22" rx="8" fill="#C9A24B"/>
+              <rect x="196" y="220" width="208" height="10" rx="5" fill="#C9A24B"/>
+              <ellipse cx="300" cy="238" rx="128" ry="10" fill="#D8CFBB"/>
+              <ellipse cx="300" cy="236" rx="128" ry="10" fill="#F4EFE2"/>
+              <path d="M262 158 q-14 -18 2 -34 M300 148 q-12 -22 4 -40 M338 158 q14 -18 -2 -34" stroke="#F4E3C0" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".8"/>
+            </g>
+            <g fill="#C9A24B"><circle cx="120" cy="120" r="3"/><circle cx="480" cy="110" r="3"/><circle cx="500" cy="420" r="3"/><circle cx="100" cy="420" r="3"/><circle cx="300" cy="70" r="2.5"/></g>
+          </svg>
+        </div>
+        <div class="hero-card">
+          <div class="hc-top">★ Tonight's pick</div>
+          <p>“Dry-aged ribeye for two, finished over oak embers.”</p>
+          <span>Chef's counter · $78 · serves two</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FACTS ================= -->
+  <section style="padding:0 0 8px">
+    <div class="wrap facts">
+      <div class="fact">
+        <div class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#BC4B24" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div>
+        <h3>Open tonight until 10 PM</h3>
+        <p>Tue–Thu 5–10 · Fri–Sat 5–11 · Sun 4–9. Kitchen closes 30 minutes before close.</p>
+      </div>
+      <div class="fact">
+        <div class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#BC4B24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c.8 3.2-.6 5.3-2.4 6.9C8 11 7 12.6 7 14.5a5 5 0 0 0 10 0c0-1.4-.6-2.6-1.5-3.6-.4 1-.9 1.6-1.8 2 .5-2.9-.4-7.4-1.7-10.4Z"/></svg></div>
+        <h3>Everything off live fire</h3>
+        <p>One oak-fired oven, no gas line. The menu changes with the market — sometimes daily.</p>
+      </div>
+      <div class="fact">
+        <div class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#BC4B24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M12 13v4"/></svg></div>
+        <h3>214 Kirkwood Ave NE</h3>
+        <p>Two blocks from the park, street parking on Kirkwood and a bike rack out front.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ABOUT ================= -->
+  <section class="section">
+    <div class="wrap about-grid">
+      <div class="about-copy">
+        <p class="eyebrow">Our story</p>
+        <h2>A neighbourhood bistro with a fire at its heart.</h2>
+        <p>Ember &amp; Oak started with a secondhand oven, a stack of Georgia oak, and a stubborn idea: that a restaurant should cook the way people cook at home — <strong>over real fire, with whatever looked best at the market that morning.</strong></p>
+        <p>No freezers full of shortcuts. The bread is baked in-house at 4 PM, the vegetables come from three farms within forty miles, and the menu is rewritten whenever the seasons argue with it.</p>
+        <blockquote class="quote">“If it can't be cooked over embers, it doesn't go on the menu.”
+          <span>— Adaeze Okafor, chef &amp; co-founder</span>
+        </blockquote>
+      </div>
+      <div class="about-art">
+        <svg viewBox="0 0 520 460" role="img" aria-label="Illustration of the wood oven with oak leaves" style="width:100%;height:auto">
+          <rect width="520" height="460" fill="#F1E7D2"/>
+          <circle cx="260" cy="230" r="170" fill="#E4D5B4"/>
+          <g>
+            <path d="M110 340 h300 v-40 a150 150 0 0 0 -300 0 Z" fill="#223129"/>
+            <path d="M170 340 a90 90 0 0 1 180 0 Z" fill="#BC4B24"/>
+            <path d="M200 340 a60 60 0 0 1 120 0 Z" fill="#E8A33D"/>
+            <path d="M235 340 a25 25 0 0 1 50 0 Z" fill="#F4E3C0"/>
+            <rect x="96" y="340" width="328" height="14" rx="4" fill="#1F2A24"/>
+            <path d="M240 210 q-10 -26 8 -40 M260 200 q-8 -30 10 -46 M280 210 q10 -26 -8 -40" stroke="#BC4B24" stroke-width="4" fill="none" stroke-linecap="round"/>
+          </g>
+          <g fill="#5C6B5A">
+            <path d="M120 120 q40 -34 84 -8 q-38 36 -84 8Z"/>
+            <path d="M400 120 q-40 -34 -84 -8 q38 36 84 8Z"/>
+            <path d="M120 132 q40 -34 84 -8" stroke="#3D4A42" stroke-width="1.5" fill="none"/>
+            <path d="M400 132 q-40 -34 -84 -8" stroke="#3D4A42" stroke-width="1.5" fill="none"/>
+          </g>
+          <g fill="#A9853B"><circle cx="260" cy="80" r="4"/><circle cx="150" cy="200" r="3"/><circle cx="380" cy="200" r="3"/></g>
+          <text x="260" y="420" text-anchor="middle" font-family="Georgia, serif" font-size="19" letter-spacing="4" fill="#5C6B5A">EST. 2021 · KIRKWOOD</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MENU ================= -->
+  <section class="section menu-sec" id="menu">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">The menu</p>
+        <h2>From the fire, tonight.</h2>
+        <p>Printed fresh every evening — this is tonight's menu. Dishes change with the market, and when something sells out, it's gone until tomorrow.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Menu categories">
+        <button class="tab active" data-panel="starters" role="tab" aria-selected="true">Starters</button>
+        <button class="tab" data-panel="mains" role="tab" aria-selected="false">Mains</button>
+        <button class="tab" data-panel="fired" role="tab" aria-selected="false">Wood-fired flatbreads</button>
+        <button class="tab" data-panel="desserts" role="tab" aria-selected="false">Desserts</button>
+        <button class="tab" data-panel="drinks" role="tab" aria-selected="false">Drinks</button>
+      </div>
+
+      <div class="panel active" id="panel-starters" role="tabpanel">
+        <div class="menu-grid">
+          <div class="dish"><div><h3>Charred sourdough &amp; whipped ricotta <span class="tag">V</span></h3><p>Honey, thyme, flaky sea salt. Baked to order in the oven.</p></div><span class="price">$11</span></div>
+          <div class="dish"><div><h3>Burrata &amp; ember-roasted beets <span class="tag">V · GF</span></h3><p>Pistachio, sherry, watercress. The beets roast in the coals all afternoon.</p></div><span class="price">$15</span></div>
+          <div class="dish"><div><h3>Crispy oyster mushrooms <span class="tag">V</span></h3><p>Smoked aioli, pickled shallot, chive. Tastes nothing like a mushroom should.</p></div><span class="price">$13</span></div>
+          <div class="dish"><div><h3>Wood-oven meatballs <span class="tag pick">★ House favourite</span></h3><p>Tomato sugo, pecorino, grilled bread for the sauce.</p></div><span class="price">$14</span></div>
+          <div class="dish"><div><h3>Little gem salad <span class="tag">V</span></h3><p>Green goddess, sourdough crumb, soft egg.</p></div><span class="price">$12</span></div>
+          <div class="dish"><div><h3>Smoked trout rillettes</h3><p>Rye, capers, lemon. Smoked in-house every Tuesday.</p></div><span class="price">$16</span></div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-mains" role="tabpanel">
+        <div class="menu-grid">
+          <div class="dish"><div><h3>Half chicken al mattone <span class="tag">GF</span></h3><p>Brick-pressed over embers, pan jus, charred lemon.</p></div><span class="price">$29</span></div>
+          <div class="dish"><div><h3>Cedar-plank salmon <span class="tag">GF</span></h3><p>Fennel, brown butter, dill. The plank goes straight from the fire to the table.</p></div><span class="price">$32</span></div>
+          <div class="dish"><div><h3>Dry-aged ribeye for two <span class="tag pick">★ Chef's pick</span></h3><p>32 oz, bone-marrow butter, watercress. Carved at the table.</p></div><span class="price">$78</span></div>
+          <div class="dish"><div><h3>Ember pork chop</h3><p>Apple mostarda, crispy sage, roasted roots.</p></div><span class="price">$31</span></div>
+          <div class="dish"><div><h3>Wild mushroom risotto <span class="tag">V · GF</span></h3><p>Aged parmesan, truffle oil, chive.</p></div><span class="price">$26</span></div>
+          <div class="dish"><div><h3>Ember smash burger</h3><p>Dry-aged blend, raclette, pickles, fries cooked in beef dripping.</p></div><span class="price">$19</span></div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-fired" role="tabpanel">
+        <div class="menu-grid">
+          <div class="dish"><div><h3>Margherita <span class="tag">V</span></h3><p>San Marzano, fior di latte, basil. Ninety seconds in a 900° oven.</p></div><span class="price">$17</span></div>
+          <div class="dish"><div><h3>Spicy soppressata <span class="tag pick">★ House favourite</span></h3><p>Hot honey, mozzarella, oregano.</p></div><span class="price">$19</span></div>
+          <div class="dish"><div><h3>Mushroom &amp; taleggio <span class="tag">V</span></h3><p>Thyme, garlic cream, roasted mushrooms.</p></div><span class="price">$18</span></div>
+          <div class="dish"><div><h3>Clam &amp; bacon</h3><p>Lemon, parsley, chilli. Our answer to the clam pie.</p></div><span class="price">$20</span></div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-desserts" role="tabpanel">
+        <div class="menu-grid">
+          <div class="dish"><div><h3>Burnt basque cheesecake <span class="tag pick">★ Chef's pick</span></h3><p>Macerated plums, bay leaf cream. Baked until the top nearly burns.</p></div><span class="price">$12</span></div>
+          <div class="dish"><div><h3>Chocolate &amp; olive oil cake <span class="tag">V</span></h3><p>Sea salt, chantilly. Flourless, dark, unapologetic.</p></div><span class="price">$11</span></div>
+          <div class="dish"><div><h3>Wood-oven apple crisp <span class="tag">V</span></h3><p>Oat crumble, vanilla gelato, brown-butter caramel.</p></div><span class="price">$12</span></div>
+          <div class="dish"><div><h3>Affogato <span class="tag">V · GF</span></h3><p>Vanilla gelato drowned in double espresso.</p></div><span class="price">$8</span></div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-drinks" role="tabpanel">
+        <div class="menu-grid">
+          <div class="dish"><div><h3>Smoked old fashioned <span class="tag pick">★ House favourite</span></h3><p>Bourbon, demerara, applewood smoke under a cloche.</p></div><span class="price">$15</span></div>
+          <div class="dish"><div><h3>Ember spritz</h3><p>Aperol, blood orange, prosecco, charred orange.</p></div><span class="price">$14</span></div>
+          <div class="dish"><div><h3>Garden gimlet</h3><p>Gin, basil, lime. The basil comes from the window boxes.</p></div><span class="price">$14</span></div>
+          <div class="dish"><div><h3>Fig &amp; tonic <span class="tag">Zero-proof</span></h3><p>Fig, tonic, rosemary. All the ceremony, none of the alcohol.</p></div><span class="price">$9</span></div>
+          <div class="dish"><div><h3>House red &amp; white, by the glass</h3><p>Natural wines, rotating. Ask your server what's open tonight.</p></div><span class="price">$12 / $13</span></div>
+        </div>
+      </div>
+
+      <p class="menu-note">V vegetarian · GF gluten-free — tell us about allergies and the kitchen will take care of you. A 20% service charge is shared with the whole team. <a href="#qr">See tonight's menu on your phone →</a></p>
+
+      <!-- QR MENU CARD -->
+      <div class="qr-card" id="qr">
+        <div class="qr-box">
+          <svg role="img" aria-label="QR code — scan to open tonight's menu" xmlns="http://www.w3.org/2000/svg" width="410" height="410" viewBox="0 0 410 410" class="segno"><path transform="scale(10)" class="qrline" stroke="#1f2a24" d="M2 2.5h7m1 0h6m1 0h1m3 0h2m4 0h4m1 0h7m-37 1h1m5 0h1m2 0h1m3 0h1m2 0h2m1 0h1m1 0h1m1 0h4m1 0h1m1 0h1m5 0h1m-37 1h1m1 0h3m1 0h1m2 0h10m2 0h2m1 0h1m3 0h1m1 0h1m1 0h3m1 0h1m-37 1h1m1 0h3m1 0h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m2 0h1m1 0h1m2 0h1m1 0h3m1 0h1m-37 1h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h1m1 0h4m4 0h1m3 0h1m2 0h1m1 0h3m1 0h1m-37 1h1m5 0h1m1 0h1m2 0h1m1 0h2m2 0h1m1 0h1m10 0h1m5 0h1m-37 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-29 1h1m7 0h1m4 0h1m1 0h2m1 0h3m-29 1h1m3 0h1m1 0h3m2 0h1m2 0h1m1 0h1m3 0h1m3 0h1m4 0h5m2 0h1m-34 1h2m2 0h1m2 0h1m6 0h3m1 0h2m1 0h6m2 0h1m2 0h1m-35 1h7m3 0h1m1 0h1m1 0h1m2 0h2m3 0h1m3 0h1m3 0h1m-32 1h1m1 0h1m1 0h2m1 0h2m3 0h6m1 0h5m3 0h1m1 0h2m2 0h3m-35 1h4m1 0h1m1 0h1m2 0h1m1 0h1m3 0h1m2 0h3m3 0h6m2 0h3m-35 1h1m1 0h2m1 0h5m2 0h3m1 0h1m2 0h1m1 0h1m3 0h1m4 0h2m1 0h1m-35 1h4m1 0h1m1 0h1m4 0h1m1 0h1m1 0h1m2 0h1m2 0h1m1 0h4m2 0h4m-35 1h2m3 0h1m1 0h1m6 0h1m1 0h4m2 0h2m4 0h1m2 0h2m1 0h2m-35 1h2m2 0h9m4 0h2m2 0h3m2 0h1m1 0h3m1 0h2m1 0h1m-35 1h1m2 0h1m1 0h2m2 0h1m4 0h1m2 0h3m2 0h4m1 0h1m2 0h4m-36 1h8m2 0h3m1 0h1m1 0h3m1 0h9m1 0h1m-30 1h2m2 0h1m1 0h4m2 0h2m2 0h2m2 0h1m2 0h1m1 0h2m1 0h1m1 0h1m2 0h2m-36 1h2m2 0h1m1 0h1m3 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h4m1 0h1m1 0h4m1 0h2m-32 1h3m2 0h2m1 0h7m5 0h1m1 0h4m2 0h2m2 0h1m-36 1h1m3 0h1m1 0h1m1 0h5m2 0h1m2 0h1m1 0h4m1 0h1m1 0h1m1 0h1m1 0h4m-35 1h1m2 0h1m1 0h1m1 0h1m1 0h1m2 0h1m1 0h1m5 0h2m1 0h2m1 0h2m1 0h4m1 0h1m-35 1h2m2 0h1m1 0h1m1 0h1m1 0h1m3 0h3m2 0h2m3 0h1m3 0h3m2 0h4m-37 1h4m1 0h1m1 0h3m3 0h2m3 0h2m1 0h4m1 0h3m3 0h1m-30 1h4m2 0h3m1 0h3m3 0h1m3 0h1m1 0h5m1 0h3m-32 1h4m1 0h1m3 0h1m3 0h3m1 0h3m1 0h2m9 0h1m-35 1h2m3 0h2m6 0h1m6 0h2m5 0h6m1 0h1m1 0h1m-29 1h3m1 0h1m1 0h3m4 0h1m1 0h1m1 0h2m1 0h1m3 0h1m2 0h1m-36 1h7m1 0h1m2 0h3m1 0h1m1 0h1m5 0h2m1 0h1m1 0h1m1 0h1m1 0h1m-33 1h1m5 0h1m3 0h2m2 0h2m1 0h2m1 0h1m1 0h2m2 0h1m1 0h1m3 0h3m1 0h1m-37 1h1m1 0h3m1 0h1m1 0h1m1 0h6m2 0h2m2 0h2m4 0h7m-35 1h1m1 0h3m1 0h1m5 0h1m3 0h2m1 0h3m1 0h1m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1m-37 1h1m1 0h3m1 0h1m2 0h3m2 0h1m1 0h1m1 0h1m1 0h1m2 0h1m1 0h2m2 0h2m3 0h1m-35 1h1m5 0h1m2 0h4m1 0h1m2 0h2m2 0h1m1 0h1m2 0h2m1 0h1m2 0h1m1 0h2m-36 1h7m1 0h4m2 0h2m1 0h1m1 0h2m1 0h1m1 0h1m2 0h1m1 0h3m1 0h4"/></svg>
+        </div>
+        <div>
+          <p class="eyebrow">Scan the table code</p>
+          <h3>Tonight's menu, always current.</h3>
+          <p>Every table has a QR code. Scan it and tonight's menu opens on your phone — dishes, prices, allergens, and what's already sold out. The menu changes with the market; the code never does, so there's nothing to reprint and nothing out of date.</p>
+          <p>Try it now: point your phone camera at the code — it opens this very page, with tonight's dishes, prices and allergens. <a class="qr-link" href="https://flamez0007.github.io/Designer_mockups/restaurant-concept/">Open tonight's menu →</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= WHATSAPP ORDERING ================= -->
+  <section class="section wa-sec" id="order">
+    <div class="wrap wa-grid">
+      <div>
+        <p class="eyebrow">Takeout &amp; delivery</p>
+        <h2>Skip the line. Order on WhatsApp.</h2>
+        <p class="lede">No app to download, no account to make, no delivery fee games. Message us, we confirm in minutes, and dinner is ready when you are.</p>
+        <div class="steps">
+          <div class="step"><span class="step-num">1</span><div><h3>Browse the menu above</h3><p>Everything on tonight's menu is available to go — flatbreads travel best in the box.</p></div></div>
+          <div class="step"><span class="step-num">2</span><div><h3>Tap to chat — your order goes straight to the kitchen</h3><p>A real person replies, confirms your total, and tells you the pickup time.</p></div></div>
+          <div class="step"><span class="step-num">3</span><div><h3>Pick up in 25 minutes, or get it delivered within 3 miles</h3><p>Pay at pickup or by card link in the chat. Hot food, still hot.</p></div></div>
+        </div>
+        <a class="btn btn-wa" href="https://wa.me/14045550182?text=Hi%20Ember%20%26%20Oak!%20I%27d%20like%20to%20place%20an%20order%20for%20pickup." target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2Zm0 18.13h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.54-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.13-1.47-.72-1.69-.8-.23-.09-.4-.13-.56.12-.17.25-.64.8-.78.97-.15.17-.29.19-.54.06-.25-.12-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.55.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29Z"/></svg>
+          Start my order on WhatsApp
+        </a>
+      </div>
+      <div class="wa-panel">
+        <div class="wa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="#fff"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2Zm0 18.13h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.54-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.13-1.47-.72-1.69-.8-.23-.09-.4-.13-.56.12-.17.25-.64.8-.78.97-.15.17-.29.19-.54.06-.25-.12-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.55.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29Z"/></svg>
+        </div>
+        <h3>“Hi Ember &amp; Oak! I'd like to place an order…”</h3>
+        <p>That's the whole ordering flow. Your message opens with the pickup line already written — just add what you'd like and send.</p>
+        <a class="btn btn-light" href="https://wa.me/14045550182?text=Hi%20Ember%20%26%20Oak!%20I%27d%20like%20to%20place%20an%20order%20for%20pickup." target="_blank" rel="noopener">Chat with the kitchen</a>
+        <small>Pickup · Delivery within 3 miles · No apps, no accounts<br>Order from 4 PM · Kitchen takes last orders 30 min before close</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RESERVATIONS ================= -->
+  <section class="section res-sec" id="reserve">
+    <div class="wrap res-grid">
+      <div>
+        <p class="eyebrow">Reservations</p>
+        <h2>Book a table by the fire.</h2>
+        <p class="lede">Tables for up to 8, booked in two minutes. We hold every table for 15 minutes past the reservation time.</p>
+        <ul class="res-list">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#BC4B24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Chef's counter</b> — six seats facing the oven, first come first served from 5 PM.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#BC4B24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Parties of 7 or more</b> — call <a href="tel:+14045550182" style="color:var(--ember)">(404) 555-0182</a> and we'll set the long table.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#BC4B24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Running late?</b> Text us on <a href="https://wa.me/14045550182" target="_blank" rel="noopener" style="color:var(--ember)">WhatsApp</a> — we'd rather hold the table than lose you.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#BC4B24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>No card required</b> to book. We only ask that you let us know if plans change.</span></li>
+        </ul>
+      </div>
+      <div>
+        <form class="book" id="bookForm" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="bk-name">Your name</label>
+              <input id="bk-name" name="name" type="text" placeholder="Adaeze Okafor" required autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="bk-phone">Phone</label>
+              <input id="bk-phone" name="phone" type="tel" placeholder="(404) 555-0000" required autocomplete="tel">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="bk-date">Date</label>
+              <input id="bk-date" name="date" type="date" required>
+            </div>
+            <div class="field">
+              <label for="bk-time">Time</label>
+              <select id="bk-time" name="time" required>
+                <option value="" selected>Choose a time</option>
+                <option>5:00 PM</option><option>5:30 PM</option><option>6:00 PM</option>
+                <option>6:30 PM</option><option>7:00 PM</option><option>7:30 PM</option>
+                <option>8:00 PM</option><option>8:30 PM</option><option>9:00 PM</option>
+                <option>9:30 PM</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="bk-party">Party size</label>
+              <select id="bk-party" name="party" required>
+                <option value="" selected>How many?</option>
+                <option>1 person</option><option>2 people</option><option>3 people</option>
+                <option>4 people</option><option>5 people</option><option>6 people</option>
+                <option>7 people</option><option>8 people</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="bk-occasion">Occasion <span style="text-transform:none;font-weight:400">(optional)</span></label>
+              <select id="bk-occasion" name="occasion">
+                <option value="" selected>Just dinner</option>
+                <option>Birthday</option><option>Anniversary</option><option>Date night</option>
+                <option>Business dinner</option><option>Celebration</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="bk-notes">Anything we should know? <span style="text-transform:none;font-weight:400">(optional)</span></label>
+            <textarea id="bk-notes" name="notes" placeholder="Allergies, a high chair, a window seat if one's free…"></textarea>
+          </div>
+          <button class="btn btn-ember" type="submit">Request this table</button>
+          <p class="form-fine">We confirm every booking by text within the hour.</p>
+        </form>
+        <div class="book-done" id="bookDone" role="status">
+          <div class="tick" aria-hidden="true">✓</div>
+          <h3>Request received — thank you.</h3>
+          <p id="bookDoneText">We'll text you shortly to confirm your table.</p>
+          <button class="btn btn-ghost" type="button" id="bookAgain">Make another booking</button>
+        </div>
+        <p class="form-fine" style="margin-top:14px">Design concept — this form shows a confirmation but doesn't send a booking.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TESTIMONIALS ================= -->
+  <section class="section" id="reviews">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">What the neighbourhood says</p>
+        <h2>4.9 stars, and regulars who'd fight you for the last table.</h2>
+      </div>
+      <div class="testi-grid">
+        <div class="testi">
+          <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+          <p>“The ribeye alone is worth the drive across town. The room glows, the staff remember you, and the cheesecake should be illegal.”</p>
+          <div class="who"><b>Maya R.</b>Kirkwood · Dined in October</div>
+        </div>
+        <div class="testi">
+          <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+          <p>“Ordered on WhatsApp on my way home from work. Dinner was warm on the table 25 minutes later. No app, no fuss.”</p>
+          <div class="who"><b>Daniel K.</b>East Atlanta · Ordered takeout</div>
+        </div>
+        <div class="testi">
+          <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+          <p>“Our anniversary spot now. They remembered it was our anniversary from the booking note — and the table had candles.”</p>
+          <div class="who"><b>Priya &amp; Tom S.</b>Decatur · Anniversary dinner</div>
+        </div>
+      </div>
+
+      <!-- events strip -->
+      <div class="events" style="margin-top:56px">
+        <div>
+          <h2>The Oak Room — private dining for 24.</h2>
+          <p>Birthdays, rehearsal dinners, team nights. One long table, a set menu from the fire, and a room that's yours for the evening.</p>
+        </div>
+        <a class="btn btn-light" href="#reserve">Enquire about the Oak Room</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VISIT ================= -->
+  <section class="section" id="visit" style="padding-top:0">
+    <div class="wrap visit-grid">
+      <div>
+        <p class="eyebrow">Visit us</p>
+        <h2>Find the fire.</h2>
+        <table class="hours" id="hoursTable">
+          <tr data-day="1"><td>Monday</td><td>Closed</td></tr>
+          <tr data-day="2"><td>Tuesday</td><td>5:00 – 10:00 PM</td></tr>
+          <tr data-day="3"><td>Wednesday</td><td>5:00 – 10:00 PM</td></tr>
+          <tr data-day="4"><td>Thursday</td><td>5:00 – 10:00 PM</td></tr>
+          <tr data-day="5"><td>Friday</td><td>5:00 – 11:00 PM</td></tr>
+          <tr data-day="6"><td>Saturday</td><td>5:00 – 11:00 PM</td></tr>
+          <tr data-day="0"><td>Sunday</td><td>4:00 – 9:00 PM</td></tr>
+        </table>
+        <div class="contact-line">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#BC4B24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          <span>214 Kirkwood Avenue NE<br>Atlanta, GA 30307</span>
+        </div>
+        <div class="contact-line">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#BC4B24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg>
+          <span><a href="tel:+14045550182">(404) 555-0182</a> · <a href="mailto:hello@emberandoak.com">hello@emberandoak.com</a></span>
+        </div>
+        <div class="contact-line">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#BC4B24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H4z"/><path d="m4 6 8 6 8-6"/></svg>
+          <span>Happy hour Tue–Fri, 4–6 PM — half-price flatbreads and $8 spritzes at the bar.</span>
+        </div>
+      </div>
+      <div class="map-card">
+        <svg viewBox="0 0 560 380" role="img" aria-label="Stylised map showing Ember and Oak on Kirkwood Avenue, two blocks from the park" style="width:100%;height:auto">
+          <rect width="560" height="380" fill="#EDE4CF"/>
+          <g fill="#DCE5D2"><rect x="0" y="0" width="560" height="90"/><rect x="380" y="230" width="180" height="150"/></g>
+          <g stroke="#fff" stroke-width="14" stroke-linecap="round"><path d="M0 190 H560"/><path d="M140 0 V380"/><path d="M330 90 V380"/><path d="M0 300 H560"/></g>
+          <g stroke="#C9BFA5" stroke-width="1.5" stroke-dasharray="6 6"><path d="M0 140 H560"/><path d="M230 0 V380"/><path d="M430 90 V380"/><path d="M0 245 H560"/></g>
+          <g font-family="Georgia, serif" font-size="14" fill="#5C6B5A">
+            <text x="16" y="180">KIRKWOOD AVE NE</text>
+            <text x="368" y="180">HOWARD ST NE</text>
+            <text x="150" y="60" transform="rotate(-90 150 60)" font-size="12">DEKALB AVE</text>
+            <text x="340" y="330" transform="rotate(-90 340 330)" font-size="12">ROGERS ST NE</text>
+            <text x="545" y="330" text-anchor="end" font-size="13">KIRKWOOD PARK</text>
+          </g>
+          <g>
+            <path d="M255 205 c-14 -12 -22 -20 -22 -32 a22 22 0 1 1 44 0 c0 12 -8 20 -22 32Z" fill="#BC4B24"/>
+            <circle cx="255" cy="173" r="8.5" fill="#FAF5EC"/>
+            <path d="M255 166.5 c2.5 4 -1.5 6.5 -3.8 8.6 -1.2 1.5 -1.6 2.7 -1.6 4 a4.6 4.6 0 0 0 9.2 0 c0 -1.3 -.4 -2.5 -1.6 -4 -2.3 -2.1 -4.7 -4.6 -2.2 -8.6Z" fill="#BC4B24"/>
+          </g>
+          <g font-family="Georgia, serif" font-size="15" fill="#1F2A24"><text x="255" y="245" text-anchor="middle" font-weight="bold">Ember &amp; Oak</text><text x="255" y="264" text-anchor="middle" font-size="12.5" fill="#5C6B5A">214 Kirkwood Ave NE</text></g>
+          <g fill="#A9853B"><circle cx="90" cy="250" r="4"/><circle cx="470" cy="140" r="4"/></g>
+          <g font-family="-apple-system, sans-serif" font-size="12" fill="#5C6B5A"><text x="102" y="254">Street parking</text><text x="482" y="144">Bike rack</text></g>
+        </svg>
+        <div class="map-foot">
+          <p>Two blocks from Kirkwood Park · MARTA bus 21 stops at the corner</p>
+          <a href="https://www.google.com/maps/search/?api=1&amp;query=214+Kirkwood+Ave+NE+Atlanta+GA+30307" target="_blank" rel="noopener">Get directions →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-logo">
+          <span class="logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" style="width:24px;height:24px"><path d="M12 2.5c.8 3.2-.6 5.3-2.4 6.9C8 11 7 12.6 7 14.5a5 5 0 0 0 10 0c0-1.4-.6-2.6-1.5-3.6-.4 1-.9 1.6-1.8 2 .5-2.9-.4-7.4-1.7-10.4Z" fill="#E8A33D"/><path d="M12 21.5a3.2 3.2 0 0 1-3.2-3.2c0-1.9 1.4-3 3.2-4.7 1.8 1.7 3.2 2.8 3.2 4.7A3.2 3.2 0 0 1 12 21.5Z" fill="#F4E3C0"/></svg>
+          </span>
+          <span class="logo-name">Ember &amp; Oak<small>Wood-fired kitchen</small></span>
+        </div>
+        <p>A neighbourhood wood-fired kitchen in Kirkwood, Atlanta. Seasonal food, natural wine, and a room that feels like home.</p>
+        <div class="socials">
+          <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="#EFE7D3" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="#EFE7D3" stroke="none"/></svg></a>
+          <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="#EFE7D3"><path d="M14 8.5V6.8c0-.8.5-1 .9-1H17V2.5h-2.9c-3 0-3.6 2.1-3.6 3.6v2.4H8v3.4h2.5v9.6H14v-9.6h2.7l.4-3.4H14Z"/></svg></a>
+          <a href="https://wa.me/14045550182" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="#EFE7D3"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2Zm4.52 12.97c-.25.13-1.47.72-1.69.8-.23.09-.4.13-.56-.12-.17-.25-.64-.8-.78-.97-.15-.17-.29-.19-.54-.06-.25.12-1.05.38-1.99 1.23-.74.66-1.23 1.47-1.38 1.72-.14.25-.01.38.11.51.11.11.25.29.37.43.12.15.17.25.25.41.08.17.04.31-.02.43-.06.13-.56 1.34-.76 1.84-.2.48-.41.42-.56.43h-.48c-.17 0-.43.06-.66-.31-.22-.25-.86-.85-.86-2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.55.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29Z" transform="translate(0 0) scale(1)"/></svg></a>
+        </div>
+      </div>
+      <div>
+        <h3>Explore</h3>
+        <a href="#menu">Tonight's menu</a>
+        <a href="#qr">Scan the table code</a>
+        <a href="#order">Order on WhatsApp</a>
+        <a href="#reserve">Reservations</a>
+        <a href="#reviews">Reviews</a>
+      </div>
+      <div>
+        <h3>Visit</h3>
+        <p>214 Kirkwood Avenue NE<br>Atlanta, GA 30307</p>
+        <p style="margin-top:10px">Tue–Thu 5–10 PM<br>Fri–Sat 5–11 PM<br>Sun 4–9 PM · Mon closed</p>
+        <p style="margin-top:10px"><a href="tel:+14045550182" style="color:#C9A24B">(404) 555-0182</a></p>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>© 2026 Ember &amp; Oak · Wood-fired kitchen &amp; bar, Kirkwood Atlanta</span>
+      <span>Design concept — Ember &amp; Oak is a fictional restaurant. Website concept by <a href="https://flamez0007.github.io/Designer_mockups/portfolio/" target="_blank" rel="noopener">Sammy, Web &amp; Brand Designer</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  /* ---- menu tabs ---- */
+  var tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function(tab){
+    tab.addEventListener('click', function(){
+      tabs.forEach(function(t){ t.classList.remove('active'); t.setAttribute('aria-selected','false'); });
+      tab.classList.add('active');
+      tab.setAttribute('aria-selected','true');
+      document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+      var panel = document.getElementById('panel-' + tab.getAttribute('data-panel'));
+      if (panel) panel.classList.add('active');
+    });
+  });
+
+  /* ---- open-now status + highlight today's hours ---- */
+  try {
+    var now = new Date(), day = now.getDay(), mins = now.getHours()*60 + now.getMinutes();
+    /* open, close in minutes: Mon closed; Tue-Thu 17:00-22:00; Fri-Sat 17:00-23:00; Sun 16:00-21:00 */
+    var hours = {0:[16*60,21*60],1:null,2:[17*60,22*60],3:[17*60,22*60],4:[17*60,22*60],5:[17*60,23*60],6:[17*60,23*60]};
+    var names = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    var pill = document.getElementById('openStatus'), txt = document.getElementById('openStatusText');
+    var today = hours[day];
+    function fmt(m){ var h=Math.floor(m/60), mm=m%60, ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+(mm<10?'0':'')+mm+' '+ap; }
+    if (today && mins>=today[0] && mins<today[1]-30) {
+      txt.textContent = 'Open now · Kitchen until ' + fmt(today[1]-30);
+    } else if (today && mins<today[0]) {
+      txt.textContent = 'Closed now · Opens today at ' + fmt(today[0]);
+      pill.classList.add('closed');
+    } else {
+      pill.classList.add('closed');
+      var d=day, label='';
+      for (var i=1;i<=7;i++){ d=(day+i)%7; if (hours[d]){ label = (i===1?'Opens tomorrow':('Opens '+names[d]))+' at '+fmt(hours[d][0]); break; } }
+      txt.textContent = label || 'Closed · Opens Tue at 5 PM';
+    }
+    var row = document.querySelector('#hoursTable tr[data-day="'+day+'"]');
+    if (row) row.classList.add('today');
+  } catch(e){}
+
+  /* ---- reservation form (demo confirmation) ---- */
+  var form = document.getElementById('bookForm');
+  var done = document.getElementById('bookDone');
+  var dateInput = document.getElementById('bk-date');
+  if (dateInput) {
+    var t = new Date(); dateInput.min = t.toISOString().slice(0,10);
+  }
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var name = document.getElementById('bk-name').value.trim();
+    var date = document.getElementById('bk-date').value;
+    var time = document.getElementById('bk-time').value;
+    var party = document.getElementById('bk-party').value;
+    var phone = document.getElementById('bk-phone').value.trim();
+    if (!name || !phone || !date || !time || !party) {
+      alert('Please fill in your name, phone, date, time and party size so we can hold your table.');
+      return;
+    }
+    var d = new Date(date + 'T12:00:00');
+    var nice = d.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
+    document.getElementById('bookDoneText').textContent =
+      'Table for ' + party.toLowerCase() + ' on ' + nice + ' at ' + time + ', under ' + name +
+      '. We\'ll text ' + phone + ' shortly to confirm.';
+    form.style.display = 'none';
+    done.classList.add('show');
+    done.scrollIntoView({behavior:'smooth', block:'center'});
+  });
+  document.getElementById('bookAgain').addEventListener('click', function(){
+    done.classList.remove('show');
+    form.reset();
+    form.style.display = 'block';
+  });
+})();
+</script>
+</body>
+</html>
