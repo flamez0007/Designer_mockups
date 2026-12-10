@@ -383,6 +383,7 @@
       </section>
       <div class="chat-thread" id="chatThread"></div>
       <div class="chips chat-suggest" id="chatChips">
+        <button type="button" class="chip small" data-q="How much do I have in my account now?">How much do I have?</button>
         <button type="button" class="chip small" data-q="Can I send ₦20,000 to my brother this week?">Send ₦20,000 to my brother</button>
         <button type="button" class="chip small" data-q="Can I spend ₦10,000 on fuel this week?">Fuel — ₦10,000</button>
         <button type="button" class="chip small" data-q="Can I eat out for ₦5,000 with friends?">Eat out — ₦5,000</button>
@@ -561,26 +562,10 @@ function render() {
   const answerLine = document.getElementById("answerLine");
   const title = document.getElementById("verdictTitle");
   const text = document.getElementById("verdictText");
-  if (s.balance <= 0) {
-    answerLine.textContent = balanceHidden ? "•••" : "₦0";
-    title.textContent = "You are out of money until payday.";
-    text.textContent = "There is nothing left to spend. Payday is " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + " — hold on till then.";
-  } else {
-    answerLine.textContent = balanceHidden ? "•••" : "₦" + naira(s.dailySafe);
-    const ratio = s.dailySafe / Math.max(1, s.dailyActual);
-    if (ratio >= 1.2) {
-      title.textContent = "You are comfortable.";
-      text.textContent = "At this pace you will reach payday with money to spare.";
-    } else if (ratio >= 0.8) {
-      title.textContent = "You will make it — but slow down a little.";
-      text.textContent = "You have been spending about ₦" + naira(s.dailyActual) + " a day, and your safe number is ₦" + naira(s.dailySafe) + ". Keep it under that and payday is fine.";
-    } else {
-      const daysOfMoney = s.balance / Math.max(1, s.dailyActual);
-      const runOut = new Date(today.getTime() + daysOfMoney * 86400000);
-      title.textContent = "Slow down — you will run out around " + runOut.getDate() + " " + monthNames[runOut.getMonth()] + ".";
-      text.textContent = "At ₦" + naira(s.dailyActual) + " a day, this money finishes before payday. Your safe number is ₦" + naira(s.dailySafe) + " a day.";
-    }
-  }
+  answerLine.textContent = balanceHidden ? "•••" : (s.balance <= 0 ? "₦0" : "₦" + naira(s.dailySafe));
+  const v = verdictFor(s);
+  title.textContent = v.title;
+  text.textContent = v.text;
 
   const byCat = {};
   transactions.forEach(t => {
@@ -621,7 +606,7 @@ function render() {
 // ---- The answer logic (same honest maths as before) ----
 // You can spend the amount if, after it, you still have at least ₦3,000 a day
 // for food and transport until payday. That is the whole test.
-function affordAnswer(what, amountNaira) {
+function affordAnswer(amountNaira) {
   const s = compute();
   const amountKobo = Math.round(amountNaira * 100);
   const mustKeep = FLOOR_PER_DAY * s.daysLeft;
@@ -646,7 +631,7 @@ function affordAnswer(what, amountNaira) {
 
 // ---- Chat ----
 function seedChat() {
-  chat = [{ from: "padi", text: "Hi " + firstName() + ". I'm Padi. Ask me anything about your money — like, can you afford to send ₦20,000 to your brother this week?" }];
+  chat = [{ from: "padi", text: "Hi " + firstName() + ". I'm Padi — ask me about your money. Your balance, what you can spend today, or whether you can afford something." }];
   LS.set("chat", chat);
 }
 function renderChat() {
@@ -659,24 +644,202 @@ function renderChat() {
     thread.appendChild(div);
   });
 }
-function parseQuestion(text) {
-  const nums = (text.match(/[\d,]+/g) || [])
-    .map(s => parseFloat(s.replace(/,/g, "")))
-    .filter(n => !isNaN(n) && n > 0);
-  const amount = nums.length ? Math.max(...nums) : 0;
-  let what = text.replace(/[\d,]+/g, "").replace(/[₦$]/g, "").replace(/\s+/g, " ").trim();
-  what = what.replace(/^(can i|could i|should i|can you|please|hi|hello)\s+/i, "")
-             .replace(/^(afford|send|spend|pay|buy|get)\s+/i, "")
-             .replace(/\?+$/g, "").trim();
-  if (!what) what = "that";
-  return { what, amount };
+// The plain-words verdict, shared by the Today card and the chat.
+function verdictFor(s) {
+  if (s.balance <= 0) {
+    return {
+      title: "You are out of money until payday.",
+      text: "There is nothing left to spend. Payday is " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + " — hold on till then."
+    };
+  }
+  const ratio = s.dailySafe / Math.max(1, s.dailyActual);
+  if (ratio >= 1.2) {
+    return { title: "You are comfortable.", text: "At this pace you will reach payday with money to spare." };
+  }
+  if (ratio >= 0.8) {
+    return {
+      title: "You will make it — but slow down a little.",
+      text: "You have been spending about ₦" + naira(s.dailyActual) + " a day, and your safe number is ₦" + naira(s.dailySafe) + ". Keep it under that and payday is fine."
+    };
+  }
+  const daysOfMoney = s.balance / Math.max(1, s.dailyActual);
+  const runOut = new Date(today.getTime() + daysOfMoney * 86400000);
+  return {
+    title: "Slow down — you will run out around " + runOut.getDate() + " " + monthNames[runOut.getMonth()] + ".",
+    text: "At ₦" + naira(s.dailyActual) + " a day, this money finishes before payday. Your safe number is ₦" + naira(s.dailySafe) + " a day."
+  };
+}
+
+// Padi knows your money and only talks about your money. It never asks for a
+// number it already has, and it never answers general questions.
+const OFFTOPIC = "I only know about your money — ask me what you can spend, what's left, or whether you can afford something.";
+const CLARIFY = "What do you want to know — your balance, what you can spend today, or whether you can afford something?";
+
+let lastCtx = LS.get("lastctx", null);
+function saveCtx(c) { lastCtx = c; LS.set("lastctx", c); }
+
+const CAT_WORDS = [
+  ["food", ["food", "eat", "eating", "lunch", "dinner", "restaurant", "chicken", "delivery"]],
+  ["transport", ["transport", "fuel", "petrol", "bus", "bolt", "brt", "taxi", "danfo", "ride"]],
+  ["groceries", ["groceries", "grocery", "supermarket", "shoprite", "market", "foodstuff"]],
+  ["data", ["data", "airtime", "mtn", "bundle", "glo", "airtel"]],
+  ["bills", ["bills", "bill", "dstv", "subscription", "electricity", "nepa", "gotv"]],
+  ["family", ["family", "mum", "mother", "brother", "sister", "dad", "father", "parent"]],
+  ["rent", ["rent", "landlord", "house"]],
+  ["fun", ["fun", "movie", "cinema", "party", "club"]]
+];
+function detectCategory(t) {
+  for (const [cat, words] of CAT_WORDS) {
+    if (words.some(w => t.includes(w))) return cat;
+  }
+  return null;
+}
+function extractAmount(text) {
+  const nums = [];
+  const re = /([\d,]+(?:\.\d+)?)\s*([km])?\b/gi;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    let n = parseFloat(m[1].replace(/,/g, ""));
+    if (isNaN(n) || n <= 0) continue;
+    if (m[2]) n *= (m[2].toLowerCase() === "k" ? 1000 : 1000000);
+    nums.push(n);
+  }
+  return nums.length ? Math.max(...nums) : 0;
+}
+function hasAny(t, arr) { return arr.some(w => t.includes(w)); }
+function spendByCategory() {
+  const byCat = {};
+  transactions.forEach(tr => {
+    if (tr.type !== "debit") return;
+    byCat[tr.category] = (byCat[tr.category] || 0) + tr.amount;
+  });
+  return Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+}
+function followUpAnswer(when) {
+  const s = compute();
+  if (when === "next month") {
+    return "After payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", your salary of ₦350,000 lands and a new month starts. Ask me again then and I will work out your new safe daily.";
+  }
+  const daysAhead = when === "tomorrow" ? 1 : 7;
+  const future = new Date(today.getTime() + daysAhead * 86400000);
+  if (future >= s.payday) {
+    return "By " + when + ", payday will have come — your salary lands on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", so you will have a fresh ₦350,000 to work with.";
+  }
+  const daysLeftThen = Math.max(1, daysBetween(future, s.payday));
+  const safeThen = s.balance / daysLeftThen;
+  const label = when === "tomorrow" ? "Tomorrow" : "Next week";
+  if (lastCtx && lastCtx.type === "afford") {
+    const mustKeep = FLOOR_PER_DAY * daysLeftThen;
+    if (lastCtx.amount * 100 <= s.balance - mustKeep) {
+      const leftThen = (s.balance - lastCtx.amount * 100) / daysLeftThen / 100;
+      return "<b>Yes — even " + when + ".</b> Sending ₦" + fmt(lastCtx.amount) + " then still leaves you ₦" + fmt(leftThen) + " a day until payday.";
+    }
+    const maxThen = (s.balance - mustKeep) / 100;
+    return "<b>" + label + " it gets tighter.</b> The most you could send then and still eat and move every day is ₦" + fmt(Math.max(0, maxThen)) + ".";
+  }
+  return label + " you will have " + daysLeftThen + " days left till payday, so your safe daily will be about ₦" + fmt(safeThen) + " a day.";
 }
 function padiReply(text) {
-  const q = parseQuestion(text);
-  if (!q.amount) {
+  const tt = text.toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
+  const t = " " + tt + " ";
+  const s = compute();
+  const amount = extractAmount(text);
+  const cat = detectCategory(t);
+
+  // 1. Follow-ups: "what about next week?" / "and tomorrow?" — same numbers, new date.
+  const mWhen = tt.match(/\b(next week|tomorrow|next month)\b/);
+  if (mWhen && (/^(what about|and|how about|what of)/.test(tt) || tt === mWhen[1])) {
+    return followUpAnswer(mWhen[1]);
+  }
+
+  // 2. Payday
+  if (hasAny(t, [" payday ", " get paid ", " salary day "])) {
+    return "Payday is <b>" + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + "</b> — " + s.daysLeft + " days from now. Your salary of ₦350,000 lands then.";
+  }
+
+  // 3. Salary
+  if (hasAny(t, [" salary ", " how much do i earn ", " how much do i make ", " my pay "])) {
+    return "Your salary is <b>₦350,000</b> a month, paid on the 25th. Next payday is " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", " + s.daysLeft + " days away.";
+  }
+
+  // 4. How much can I spend over a period?
+  const mDays = tt.match(/how much can i spend in (\d+) days/);
+  if (mDays) {
+    const d = Math.min(parseInt(mDays[1], 10), s.daysLeft);
+    return "At ₦" + naira(s.dailySafe) + " a day, you can spend <b>₦" + naira(s.dailySafe * d) + "</b> over the next " + d + " days — that takes you right up to payday.";
+  }
+  if (/how much can i spend this week/.test(tt)) {
+    const d = Math.min(7, s.daysLeft);
+    return "This week you can spend <b>₦" + naira(s.dailySafe * d) + "</b> — ₦" + naira(s.dailySafe) + " a day for " + d + " days.";
+  }
+  if (/how much can i spend this month/.test(tt)) {
+    return "This month you have <b>₦" + naira(s.balance) + "</b> left to spend, and your safe number is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
+  }
+
+  // 5. Spending breakdown (past tense + a category) / total spent
+  if (cat && hasAny(t, [" spent ", " did i spend ", " how much did i spend ", " what did i spend "])) {
+    const entries = transactions.filter(tr => tr.type === "debit" && tr.category === cat);
+    const total = entries.reduce((a, tr) => a + tr.amount, 0);
+    const label = CAT_LABELS[cat] || cat;
+    if (!total) return "Nothing on " + label.toLowerCase() + " this cycle — you have not spent anything there yet.";
+    const top3 = entries.slice(-3).reverse().map(tr => escapeHtml(tr.narration) + " ₦" + naira(tr.amount));
+    return "You spent <b>₦" + naira(total) + "</b> on " + label.toLowerCase() + " this cycle — " + top3.join(", ") + ".";
+  }
+  if (hasAny(t, [" spent ", " how much did i spend", " what did i spend", " total spend", " how much have i spent"])) {
+    const top = spendByCategory().slice(0, 3);
+    return "You have spent <b>₦" + naira(s.spent) + "</b> so far this cycle. Most of it went on " +
+      top.map(([c, a]) => (CAT_LABELS[c] || c) + " ₦" + naira(a)).join(" · ") + ".";
+  }
+
+  // 6. Balance — Padi already knows it, never ask for it.
+  if (hasAny(t, [" balance ", " how much do i have ", " how much money do i have ", " how much have i got ", " what is left ", " what's left ", " whats left ", " how much is left ", " in my account ", " money left ", " money do i have ", " what do i have ", " my account balance "])) {
+    return "You have <b>₦" + naira(s.balance) + "</b> left in your account. That is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
+  }
+
+  // 7. Safe daily (no amount in the question — it is about the limit, not a purchase)
+  if (amount === 0 && hasAny(t, [" spend today ", " can i spend ", " how much can i spend ", " what can i spend ", " safe to spend "])) {
+    return "You can spend <b>₦" + naira(s.dailySafe) + "</b> today — that is your safe number until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
+  }
+
+  // 8. On track / verdict
+  if (hasAny(t, [" on track ", " am i doing ", " how am i doing ", " am i ok ", " am i okay ", " doing okay ", " doing ok ", " am i fine ", " how is my money ", " is my money ok "])) {
+    const v = verdictFor(s);
+    return "<b>" + v.title + "</b> " + v.text;
+  }
+
+  // 9. Affordability — an amount plus a purchase verb.
+  if (amount > 0 && hasAny(t, [" afford ", " send ", " buy ", " pay ", " get ", " spend ", " can i ", " enough ", " should i "])) {
+    saveCtx({ type: "afford", amount });
+    return affordAnswer(amount);
+  }
+
+  // 10. Affordability with no amount — the price is the one number Padi does not know.
+  if (hasAny(t, [" afford ", " send ", " buy ", " pay for ", " how much does ", " cost "])) {
     return "How much is it? Tell me the amount and I will check it against your money.";
   }
-  return affordAnswer(q.what, q.amount);
+
+  // 11. Who is Padi / what can it do
+  if (hasAny(t, [" who are you ", " what can you do ", " what do you do ", " help ", " what are you "])) {
+    return "I'm Padi — your padi for money. Ask me your balance, what you can spend today, what you spent on something, when payday is, or whether you can afford something.";
+  }
+
+  // 12. Greeting
+  if (/^(hi|hey|hello|yo|good morning|good afternoon|good evening|morning|afternoon|evening)\b/.test(tt)) {
+    return "Hi " + firstName() + ". Ask me about your money — your balance, what you can spend today, or whether you can afford something.";
+  }
+
+  // 13. Thanks
+  if (hasAny(t, [" thank ", " thanks ", " thank you "])) {
+    return "You're welcome. Anything else about your money?";
+  }
+
+  // 14. Money-related but unclear — one short clarifying question.
+  if (hasAny(t, [" money ", " naira ", " ₦ ", " salary ", " payday ", " account ", " bank ", " save ", " saving ", " budget ", " spend ", " afford ", " broke ", " rich ", " cash ", " wallet ", " loan ", " debt "])) {
+    return CLARIFY;
+  }
+
+  // 15. Off-topic — money only.
+  return OFFTOPIC;
 }
 function sendChat(text) {
   text = (text || "").trim();
