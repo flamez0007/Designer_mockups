@@ -78,6 +78,9 @@
     flex: none;
   }
   .bank-row.on .tick { background: #2E8BFF; border-color: #2E8BFF; }
+  .opt-sub { font-size: 13px; color: #8EA6CC; font-weight: 400; margin-top: 2px; }
+  .field-row { display: flex; gap: 10px; }
+  .field-row .grow { flex: 1; min-width: 0; }
   .secure-note {
     margin-top: 18px; padding: 14px 16px; background: #10294F; border-radius: 12px;
     font-size: 14px; color: #B9D2F7; line-height: 1.5;
@@ -133,6 +136,11 @@
   }
   .hero .verdict { font-size: 15px; color: #E6EEFB; margin-top: 10px; line-height: 1.5; }
   .hero .meta { font-size: 13px; color: #A9C6F5; margin-top: 16px; }
+  .earn-line { margin-top: 14px; font-size: 14px; color: #8EA6CC; text-align: center; }
+  .earn-line button {
+    background: none; border: none; color: #5AA9FF; font-size: 14px; font-weight: 700;
+    cursor: pointer; padding: 0; text-decoration: underline;
+  }
 
   section { margin-top: 36px; }
   section h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 6px; color: #F2F7FF; }
@@ -174,6 +182,15 @@
   .bank-row:disabled { opacity: .45; cursor: default; }
   .bank-line { margin-top: 36px; font-size: 14px; color: #8EA6CC; text-align: center; }
   .bank-line button { background: none; border: none; color: #5AA9FF; font-size: 14px; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline; }
+
+  /* ---------- Analysis ---------- */
+  .an-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid #1D3A66; font-size: 14px; }
+  .an-row:first-child { border-top: none; }
+  .an-row .an-what { font-weight: 600; color: #F2F7FF; }
+  .an-row .an-sub { color: #8EA6CC; font-size: 12px; }
+  .an-row .an-amt { font-weight: 800; white-space: nowrap; }
+  .an-h { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8EA6CC; margin: 16px 0 2px; }
+  .an-obs { margin-top: 16px; font-size: 15px; line-height: 1.55; color: #F2F7FF; }
 
   /* ---------- Chat ---------- */
   .chat-thread { display: flex; flex-direction: column; gap: 10px; padding-top: 18px; padding-bottom: 8px; }
@@ -235,7 +252,7 @@
     <div id="stepWelcome" class="onb-hero">
       <div class="wordmark">Spend Padi</div>
       <h1>Your padi<br>for <span>money.</span></h1>
-      <p>Salary comes once a month. Spend Padi tells you what you can spend today, and whether it will last till payday — in plain words, every morning.</p>
+      <p>Money comes in, money goes out. Spend Padi tells you what you can spend today — in plain words, every morning.</p>
       <button class="btn" id="welcomeSignup">Create an account</button>
       <button class="btn ghost" id="welcomeLogin">I already have an account</button>
     </div>
@@ -270,6 +287,33 @@
       <p class="switch">New here? <button class="linkbtn" id="liToSignup">Create an account</button></p>
     </div>
 
+    <!-- How do you earn? -->
+    <div id="stepIncome" class="onb-form hidden">
+      <div class="wordmark">Spend Padi</div>
+      <h2>How do you earn?</h2>
+      <p class="lede">Padi works out your safe daily from how money comes in.</p>
+      <div id="incomeOptions">
+        <button type="button" class="bank-row on" data-mode="salary"><span><b>Monthly salary</b><div class="opt-sub">Your pay lands on the same day each month.</div></span><span class="tick">✓</span></button>
+        <button type="button" class="bank-row" data-mode="irregular"><span><b>Money as it comes in</b><div class="opt-sub">Work, sales, rides — money lands when it lands.</div></span><span class="tick"></span></button>
+      </div>
+      <div id="salaryFields">
+        <div class="field-row">
+          <div class="grow">
+            <label for="inSalary">Salary each month (₦)</label>
+            <input type="number" id="inSalary" value="350000" min="0" step="1000">
+          </div>
+          <div style="width:110px">
+            <label for="inPayday">Payday (day)</label>
+            <input type="number" id="inPayday" value="25" min="1" max="28">
+          </div>
+        </div>
+      </div>
+      <p class="error" id="incomeError"></p>
+      <p class="lede" id="incomeNote" style="margin-top:14px"></p>
+      <button class="btn" id="incomeBtn">Continue</button>
+      <p class="switch hidden" id="incomeBackWrap"><button class="linkbtn" id="incomeBack">Back to Today</button></p>
+    </div>
+
     <!-- Connect your bank -->
     <div id="stepBank" class="onb-form hidden">
       <div class="wordmark">Spend Padi</div>
@@ -278,7 +322,7 @@
       <div id="bankList"></div>
       <div class="secure-note">When you connect, your bank asks you to log in in its own secure window. Padi never sees your password, and you can disconnect any time.</div>
       <button class="btn" id="bankConnectBtn" disabled>Connect</button>
-      <p class="switch"><button class="linkbtn" id="bankSkip">Skip for now</button></p>
+      <p class="switch hidden" id="bankBackWrap"><button class="linkbtn" id="bankBack">Back to Today</button></p>
     </div>
 
   </div>
@@ -300,7 +344,13 @@
 
     <!-- TODAY TAB -->
     <div id="paneToday">
-      <section class="hero" style="margin-top:18px">
+      <div id="noBankCard" class="card hidden" style="margin-top:18px">
+        <h2 style="font-size:18px">Connect a bank to see your money</h2>
+        <p class="lede">Padi works from your banks. Connect at least one to get started.</p>
+        <button class="btn" id="noBankBtn">Connect a bank</button>
+      </div>
+
+      <section class="hero" id="heroSection" style="margin-top:18px">
         <div class="hero-top">
           <span class="date">Today — <span id="todayLabel"></span></span>
           <button class="eye-btn" id="eyeBtn" type="button" aria-label="Hide balance"></button>
@@ -311,17 +361,18 @@
         <p class="safe-label">Safe to spend today</p>
         <p class="safe-num" id="answerLine"></p>
         <p class="verdict"><b id="verdictTitle"></b> <span id="verdictText"></span></p>
-        <p class="meta"><span id="daysLeft"></span> days till payday · <span id="paydayLabel"></span></p>
+        <p class="meta" id="heroMeta"></p>
       </section>
+      <p class="earn-line" id="earnLine"></p>
 
-      <div class="actions">
+      <div class="actions" id="actionsRow">
         <button class="action" id="actAsk" type="button">
           <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.4-4.1-1L3 20l1.1-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg></span>
           <span>Ask Padi</span>
         </button>
         <button class="action" id="actAdd" type="button">
           <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
-          <span>Add spending</span>
+          <span>Check a spend</span>
         </button>
         <button class="action" id="actTxns" type="button">
           <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none"/></svg></span>
@@ -331,6 +382,11 @@
           <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9"/><path d="M12 3l9 5H3l9-5z"/></svg></span>
           <span>Add bank</span>
         </button>
+      </div>
+
+      <div id="analysisWrap">
+        <button class="btn ghost" id="analyseBtn" type="button" style="margin-top:20px">Analyse my spending</button>
+        <div id="analysisCard" class="card hidden" style="margin-top:14px"></div>
       </div>
 
       <section id="banksSection">
@@ -343,38 +399,69 @@
       </section>
 
       <section id="addSection">
-        <h2>Add spending</h2>
-        <p class="lede">Type it in and everything updates at once.</p>
+        <h2>Check before you spend</h2>
+        <p class="lede">Tell Padi what you are about to spend — it checks it first.</p>
         <div class="card">
-          <label style="margin-top:0">What kind of spending?</label>
-          <div class="chips" id="catChips">
-            <button type="button" class="chip on" data-cat="food">Food</button>
-            <button type="button" class="chip" data-cat="transport">Transport</button>
-            <button type="button" class="chip" data-cat="groceries">Groceries</button>
-            <button type="button" class="chip" data-cat="data">Data &amp; airtime</button>
-            <button type="button" class="chip" data-cat="bills">Bills</button>
-            <button type="button" class="chip" data-cat="family">Family</button>
-            <button type="button" class="chip" data-cat="fun">Fun</button>
-            <button type="button" class="chip" data-cat="other">Other</button>
+          <div class="chips" id="ioChips">
+            <button type="button" class="chip on" data-io="out">Spending</button>
+            <button type="button" class="chip" data-io="in">Money in</button>
           </div>
-          <div class="add-row">
-            <div class="grow">
-              <label for="newWhat">What did you buy?</label>
-              <input type="text" id="newWhat" placeholder="e.g. Fuel at Total" maxlength="60">
+          <div id="outForm">
+            <label style="margin-top:14px">What kind of spending?</label>
+            <div class="chips" id="catChips">
+              <button type="button" class="chip on" data-cat="food">Food</button>
+              <button type="button" class="chip" data-cat="transport">Transport</button>
+              <button type="button" class="chip" data-cat="groceries">Groceries</button>
+              <button type="button" class="chip" data-cat="data">Data &amp; airtime</button>
+              <button type="button" class="chip" data-cat="bills">Bills</button>
+              <button type="button" class="chip" data-cat="family">Family</button>
+              <button type="button" class="chip" data-cat="fun">Fun</button>
+              <button type="button" class="chip" data-cat="other">Other</button>
             </div>
-            <div style="width:130px">
-              <label for="newAmount">Amount (₦)</label>
-              <input type="number" id="newAmount" placeholder="5000" min="0" step="100">
+            <div class="add-row">
+              <div class="grow">
+                <label for="newWhat">What are you about to buy?</label>
+                <input type="text" id="newWhat" placeholder="e.g. Fuel at Total" maxlength="60">
+              </div>
+              <div style="width:130px">
+                <label for="newAmount">Amount (₦)</label>
+                <input type="number" id="newAmount" placeholder="5000" min="0" step="100">
+              </div>
+            </div>
+            <label>Quick amounts</label>
+            <div class="chips" id="quickChips">
+              <button type="button" class="chip small" data-amount="1000">₦1,000</button>
+              <button type="button" class="chip small" data-amount="2500">₦2,500</button>
+              <button type="button" class="chip small" data-amount="5000">₦5,000</button>
+              <button type="button" class="chip small" data-amount="10000">₦10,000</button>
+            </div>
+            <button class="btn ghost" id="checkBtn">Check this spend</button>
+            <div id="preSpendCard" class="hidden" style="margin-top:16px">
+              <div id="preSpendText" style="font-size:15px;line-height:1.55"></div>
+              <button class="btn" id="logSpendBtn" style="margin-top:14px">Log this spend</button>
+              <button class="btn ghost" id="cancelSpendBtn" style="margin-top:10px">Not now</button>
             </div>
           </div>
-          <label>Quick amounts</label>
-          <div class="chips" id="quickChips">
-            <button type="button" class="chip small" data-amount="1000">₦1,000</button>
-            <button type="button" class="chip small" data-amount="2500">₦2,500</button>
-            <button type="button" class="chip small" data-amount="5000">₦5,000</button>
-            <button type="button" class="chip small" data-amount="10000">₦10,000</button>
+          <div id="inForm" class="hidden">
+            <label style="margin-top:14px">What kind of money in?</label>
+            <div class="chips" id="inCatChips">
+              <button type="button" class="chip on" data-cat="work">Work</button>
+              <button type="button" class="chip" data-cat="sales">Sales</button>
+              <button type="button" class="chip" data-cat="gift">Gift</button>
+              <button type="button" class="chip" data-cat="other">Other</button>
+            </div>
+            <div class="add-row">
+              <div class="grow">
+                <label for="inWhat">What is it?</label>
+                <input type="text" id="inWhat" placeholder="e.g. Market sales" maxlength="60">
+              </div>
+              <div style="width:130px">
+                <label for="inAmount">Amount (₦)</label>
+                <input type="number" id="inAmount" placeholder="10000" min="0" step="100">
+              </div>
+            </div>
+            <button class="btn ghost" id="addInBtn">Add money in</button>
           </div>
-          <button class="btn ghost" id="addBtn">Add to my spending</button>
           <p class="confirm" id="addConfirm"></p>
         </div>
       </section>
@@ -435,15 +522,15 @@ const LS = {
   del(k) { try { localStorage.removeItem("spendpadi." + k); } catch (e) {} }
 };
 
-// ---- Data: one pay cycle. Salary lands on the 25th. This cycle: 25 Nov – 25 Dec 2026.
+// ---- Data ----
 // Amounts are stored in kobo.
-const SALARY_KOBO = 35000000;          // ₦350,000
-const PAYDAY = 25;                      // 25th of the month
+const SALARY_KOBO = 35000000;          // ₦350,000 — the salary-earner example
+const PAYDAY = 25;                      // 25th of the month — the salary-earner example
 const FLOOR_PER_DAY = 300000;           // ₦3,000/day minimum for food + transport
 const BANKS = ["GTBank", "First Bank", "Zenith", "Access", "UBA", "Sterling", "Kuda", "OPay", "PalmPay", "Moniepoint", "Wema", "Fidelity", "FCMB", "Union", "Carbon", "FairMoney"];
 
-const SEED_TXNS = [
-  { date: "2026-11-25", narration: "Salary — ALPHA LTD",            amount: 35000000, type: "credit", category: "salary" },
+// Spending for the salary example: 25 Nov – 10 Dec 2026. Salary credit added separately.
+const SEED_SPEND = [
   { date: "2026-11-26", narration: "Transfer to Mum",               amount: 2000000,  type: "debit",  category: "family" },
   { date: "2026-11-27", narration: "Shoprite — groceries",          amount: 1850000,  type: "debit",  category: "groceries" },
   { date: "2026-11-28", narration: "TotalEnergies — fuel",          amount: 1500000,  type: "debit",  category: "transport" },
@@ -460,61 +547,158 @@ const SEED_TXNS = [
   { date: "2026-12-10", narration: "Supermarket — groceries",       amount: 800000,   type: "debit",  category: "groceries" }
 ];
 
+// Money as it comes in: the last 14 days of a trader/freelancer.
+// Money in ₦171,500, money out ₦65,500, left ₦106,000 — the same total as the salary example.
+const SEED_IRREGULAR = [
+  { date: "2026-11-27", narration: "Market sales — Saturday",       amount: 1800000,  type: "credit", category: "sales" },
+  { date: "2026-11-27", narration: "Shoprite — groceries",          amount: 1200000,  type: "debit",  category: "groceries" },
+  { date: "2026-11-28", narration: "TotalEnergies — fuel",          amount: 800000,   type: "debit",  category: "transport" },
+  { date: "2026-11-29", narration: "Freelance job — logo",          amount: 4500000,  type: "credit", category: "work" },
+  { date: "2026-11-29", narration: "Chicken Republic — food",       amount: 450000,   type: "debit",  category: "food" },
+  { date: "2026-11-30", narration: "MTN — data bundle",             amount: 500000,   type: "debit",  category: "data" },
+  { date: "2026-12-01", narration: "Ride payout — Bolt",            amount: 1250000,  type: "credit", category: "work" },
+  { date: "2026-12-02", narration: "BRT bus — transport",           amount: 250000,   type: "debit",  category: "transport" },
+  { date: "2026-12-03", narration: "Market sales — Tuesday",        amount: 2200000,  type: "credit", category: "sales" },
+  { date: "2026-12-04", narration: "Mile 12 market — foodstuff",    amount: 900000,   type: "debit",  category: "groceries" },
+  { date: "2026-12-05", narration: "Freelance job — flyer",         amount: 3000000,  type: "credit", category: "work" },
+  { date: "2026-12-06", narration: "Food delivery — lunch",         amount: 650000,   type: "debit",  category: "food" },
+  { date: "2026-12-07", narration: "Market sales — Sunday",         amount: 1500000,  type: "credit", category: "sales" },
+  { date: "2026-12-07", narration: "Bolt — transport",              amount: 300000,   type: "debit",  category: "transport" },
+  { date: "2026-12-08", narration: "Transfer to Mum",               amount: 1000000,  type: "debit",  category: "family" },
+  { date: "2026-12-09", narration: "Ride payout — Bolt",            amount: 900000,   type: "credit", category: "work" },
+  { date: "2026-12-09", narration: "Cinema with friends",           amount: 500000,   type: "debit",  category: "fun" },
+  { date: "2026-12-10", narration: "Market sales — today",          amount: 2000000,  type: "credit", category: "sales" }
+];
+
 const CAT_LABELS = {
   food: "Food", transport: "Transport", groceries: "Groceries", data: "Data & airtime",
-  bills: "Bills", family: "Family", fun: "Fun", rent: "Rent", salary: "Salary", other: "Other", manual: "Other"
+  bills: "Bills", family: "Family", fun: "Fun", rent: "Rent", salary: "Salary",
+  work: "Work", sales: "Sales", gift: "Gift", other: "Other", manual: "Other"
 };
 let selectedCat = "food";
+let selectedInCat = "work";
 let balanceHidden = false;
 let showAllTxns = false;
+let pendingSpend = null;
+let analysisOpen = false;
+let incomeChoice = "salary";
+let incomeMode = "setup";
 let account = LS.get("account", null);
-// Banks: more than one, one combined balance. `banks` is loaded after
-// compute() is defined, because the split has to add up to the real total.
-let banks = [];
-let bankMode = "connect"; // "connect" on first setup, "add" when adding later
-let selectedBanks = [];
-let transactions = LS.get("txns", null);
-if (!transactions || !transactions.length) { transactions = SEED_TXNS.slice(); LS.set("txns", transactions); }
-let chat = LS.get("chat", []);
 
 const fmt = n => Math.round(n).toLocaleString("en-NG");
 const naira = kobo => fmt(kobo / 100);
 const today = new Date();
 const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
-function nextPayday(from) {
-  let y = from.getFullYear(), m = from.getMonth();
-  let d = new Date(y, m, PAYDAY);
-  if (d <= from) d = new Date(y, m + 1, PAYDAY);
-  return d;
+function isoDate(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 function daysBetween(a, b) {
   const da = new Date(a.getFullYear(), a.getMonth(), a.getDate());
   const db = new Date(b.getFullYear(), b.getMonth(), b.getDate());
   return Math.max(0, Math.round((db - da) / 86400000));
 }
+function lastPaydayDate(day, from) {
+  let d = new Date(from.getFullYear(), from.getMonth(), day);
+  if (d > from) d = new Date(from.getFullYear(), from.getMonth() - 1, day);
+  return d;
+}
+function nextPayday(from) {
+  const day = (income && income.payday) || PAYDAY;
+  let d = new Date(from.getFullYear(), from.getMonth(), day);
+  if (d <= from) d = new Date(from.getFullYear(), from.getMonth() + 1, day);
+  return d;
+}
+
+// ---- How you earn: monthly salary, or money as it comes in ----
+function loadIncome() {
+  const stored = LS.get("income", null);
+  if (stored && stored.mode === "irregular") return { mode: "irregular" };
+  if (stored && stored.mode === "salary") {
+    return { mode: "salary", salaryKobo: stored.salaryKobo || SALARY_KOBO, payday: stored.payday || PAYDAY };
+  }
+  return { mode: "salary", salaryKobo: SALARY_KOBO, payday: PAYDAY };
+}
+let income = loadIncome();
+
+function seedSalaryTxns(salaryKobo, paydayDay) {
+  const pd = lastPaydayDate(paydayDay, today);
+  return [{ date: isoDate(pd), narration: "Salary — ALPHA LTD", amount: salaryKobo, type: "credit", category: "salary" }].concat(SEED_SPEND);
+}
+function seedIrregularTxns() { return SEED_IRREGULAR.slice(); }
+function seedForIncome(inc) {
+  return inc.mode === "irregular" ? seedIrregularTxns() : seedSalaryTxns(inc.salaryKobo, inc.payday);
+}
+
+let transactions = LS.get("txns", null);
+if (!transactions || !transactions.length) { transactions = seedForIncome(income); LS.set("txns", transactions); }
+let chat = LS.get("chat", []);
+
 function cycleStart() {
   const salaries = transactions.filter(t => t.type === "credit" && t.category === "salary");
   if (!salaries.length) return new Date(2026, 10, 25);
   salaries.sort((a, b) => a.date < b.date ? -1 : 1);
   return new Date(salaries[salaries.length - 1].date + "T00:00:00");
 }
+
+// The honest maths, for both ways of earning.
+// Salary: safe daily = money left ÷ days to payday.
+// Money as it comes in: no fixed payday. Safe daily = (money left + what usually
+// comes in over a week) ÷ 7, worked out from the real log — the last 14 days of
+// money in, averaged per day. Nothing is invented.
 function compute() {
-  let balance = 0, spent = 0, nonRent = 0;
-  transactions.forEach(t => {
-    if (t.type === "credit") balance += t.amount;
-    else { balance -= t.amount; spent += t.amount; if (t.category !== "rent") nonRent += t.amount; }
-  });
+  let balance = 0;
+  transactions.forEach(t => { balance += (t.type === "credit" ? t.amount : -t.amount); });
+  if (income.mode === "irregular") {
+    const winStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 13);
+    let inflow = 0, spent = 0, nonRent = 0;
+    transactions.forEach(t => {
+      const d = new Date(t.date + "T00:00:00");
+      if (d < winStart) return;
+      if (t.type === "credit") inflow += t.amount;
+      else { spent += t.amount; if (t.category !== "rent") nonRent += t.amount; }
+    });
+    const firstDate = transactions.length
+      ? new Date(Math.min.apply(null, transactions.map(t => new Date(t.date + "T00:00:00").getTime())))
+      : today;
+    const coveredDays = Math.max(1, Math.min(14, daysBetween(firstDate, today) + 1));
+    const avgDailyIn = inflow / coveredDays;
+    const expectedWeekIn = avgDailyIn * 7;
+    return {
+      mode: "irregular", balance, spent, spentDays: coveredDays,
+      dailySafe: (balance + expectedWeekIn) / 7,
+      dailyActual: nonRent / coveredDays,
+      horizonDays: 7, inflow, avgDailyIn, expectedWeekIn, winStart
+    };
+  }
   const start = cycleStart();
   const spentDays = Math.max(1, daysBetween(start, today) + 1);
   const payday = nextPayday(today);
   const daysLeft = Math.max(1, daysBetween(today, payday));
+  let spent = 0, nonRent = 0;
+  transactions.forEach(t => {
+    if (t.type !== "debit") return;
+    const d = new Date(t.date + "T00:00:00");
+    if (d < start) return;
+    spent += t.amount; if (t.category !== "rent") nonRent += t.amount;
+  });
   return {
-    balance, spent, daysLeft, payday, spentDays,
+    mode: "salary", balance, spent, daysLeft, payday, spentDays,
     dailySafe: balance / daysLeft,
-    dailyActual: nonRent / spentDays
+    dailyActual: nonRent / spentDays,
+    horizonDays: daysLeft, inflow: 0, avgDailyIn: 0, expectedWeekIn: 0, winStart: start
   };
 }
+function windowLabel(s) {
+  if (s.mode === "irregular") return "in the last 14 days";
+  const st = s.winStart;
+  return "since " + st.getDate() + " " + monthNames[st.getMonth()];
+}
+function windowTxns() {
+  const s = compute();
+  return transactions.filter(t => new Date(t.date + "T00:00:00") >= s.winStart);
+}
+
 // ---- Banks: more than one, one combined balance ----
 // The split is GTBank ₦70,000 + Kuda ₦36,000 = ₦106,000, the same total
 // the transactions already give. Splitting never changes the total.
@@ -542,7 +726,15 @@ function loadBanks() {
   LS.set("banks", banks);
   LS.del("bank");
 }
+let banks = [];
 loadBanks();
+function reconcileBanks() {
+  if (!banks.length) return;
+  const total = compute().balance;
+  const sum = banks.reduce((a, b) => a + (b.balanceKobo || 0), 0);
+  if (sum !== total) banks[0].balanceKobo += (total - sum);
+  LS.set("banks", banks);
+}
 function deductFromBanks(amountKobo) {
   let left = amountKobo;
   for (const b of banks) {
@@ -550,6 +742,11 @@ function deductFromBanks(amountKobo) {
     const take = Math.min(b.balanceKobo, left);
     b.balanceKobo -= take; left -= take;
   }
+  LS.set("banks", banks);
+}
+function addToBanks(amountKobo) {
+  if (!banks.length) return;
+  banks[0].balanceKobo += amountKobo;
   LS.set("banks", banks);
 }
 function firstName() {
@@ -563,7 +760,7 @@ const EYE_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" str
 
 // ---- Views ----
 function showStep(id) {
-  ["stepWelcome", "stepSignup", "stepLogin", "stepBank"].forEach(s =>
+  ["stepWelcome", "stepSignup", "stepLogin", "stepIncome", "stepBank"].forEach(s =>
     document.getElementById(s).classList.toggle("hidden", s !== id));
 }
 function showOnboarding(step) {
@@ -598,11 +795,32 @@ function openBankStep(mode) {
   document.getElementById("bankStepLede").textContent = bankMode === "add"
     ? "Pick a bank to add. New banks start empty."
     : "Pick one or more — your money is added together.";
+  document.getElementById("bankBackWrap").classList.toggle("hidden", bankMode !== "add");
   buildBankList();
   const btn = document.getElementById("bankConnectBtn");
   btn.disabled = selectedBanks.length === 0;
   btn.textContent = bankMode === "add" ? "Add bank" : "Connect " + selectedBanks.length + (selectedBanks.length === 1 ? " bank" : " banks");
   showOnboarding("stepBank");
+}
+function renderIncomeOptions() {
+  document.querySelectorAll("#incomeOptions .bank-row").forEach(row => {
+    const on = row.dataset.mode === incomeChoice;
+    row.classList.toggle("on", on);
+    row.querySelector(".tick").textContent = on ? "✓" : "";
+  });
+  document.getElementById("salaryFields").style.display = incomeChoice === "salary" ? "block" : "none";
+  document.getElementById("inSalary").value = (income && income.salaryKobo ? income.salaryKobo / 100 : SALARY_KOBO / 100);
+  document.getElementById("inPayday").value = (income && income.payday) || PAYDAY;
+}
+function openIncomeStep(mode) {
+  incomeMode = mode || "setup";
+  incomeChoice = (income && income.mode) || "salary";
+  renderIncomeOptions();
+  document.getElementById("incomeNote").textContent = incomeMode === "change"
+    ? "Switching starts your numbers fresh for this way of earning."
+    : "";
+  document.getElementById("incomeBackWrap").classList.toggle("hidden", incomeMode !== "change");
+  showOnboarding("stepIncome");
 }
 
 // ---- Today render ----
@@ -615,14 +833,34 @@ function render() {
   document.getElementById("avatarInitial").textContent = (firstName() || "T").charAt(0).toUpperCase();
   document.getElementById("todayLabel").textContent =
     today.getDate() + " " + monthNames[today.getMonth()] + " " + today.getFullYear();
+
+  // Padi works from your banks. No bank connected means no money screen —
+  // the user is guided back to connecting instead.
+  const hasBanks = banks.length > 0;
+  document.getElementById("noBankCard").classList.toggle("hidden", hasBanks);
+  ["heroSection", "actionsRow", "analysisWrap", "banksSection", "addSection", "txnSection", "bankLine", "earnLine"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("hidden", !hasBanks);
+  });
+  if (!hasBanks) return;
+
   document.getElementById("eyeBtn").innerHTML = balanceHidden ? EYE_OFF : EYE_OPEN;
   document.getElementById("eyeBtn").setAttribute("aria-label", balanceHidden ? "Show balance" : "Hide balance");
   document.getElementById("balanceNum").textContent = balanceHidden ? "••••••" : naira(s.balance);
   document.getElementById("balanceLabel").textContent = banks.length > 1 ? "left across " + banks.length + " banks" : "left in your account";
   renderMyBanks(s);
-  document.getElementById("daysLeft").textContent = s.daysLeft;
-  document.getElementById("paydayLabel").textContent =
-    s.payday.getDate() + " " + monthNames[s.payday.getMonth()];
+
+  const meta = document.getElementById("heroMeta");
+  if (s.mode === "salary") {
+    meta.innerHTML = s.daysLeft + " days till payday · " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()];
+  } else {
+    meta.textContent = "About ₦" + naira(s.avgDailyIn) + " a day has been coming in lately";
+  }
+
+  const earn = document.getElementById("earnLine");
+  earn.innerHTML = "How I earn: " + (s.mode === "salary" ? "Monthly salary" : "Money as it comes in") +
+    ' · <button type="button" id="earnChange">Change</button>';
+  document.getElementById("earnChange").addEventListener("click", () => openIncomeStep("change"));
 
   const answerLine = document.getElementById("answerLine");
   const title = document.getElementById("verdictTitle");
@@ -633,7 +871,7 @@ function render() {
   text.textContent = v.text;
 
   const byCat = {};
-  transactions.forEach(t => {
+  windowTxns().forEach(t => {
     if (t.type !== "debit") return;
     byCat[t.category] = (byCat[t.category] || 0) + t.amount;
   });
@@ -663,6 +901,8 @@ function render() {
   document.getElementById("bankManage").addEventListener("click", () => {
     document.getElementById("banksSection").scrollIntoView({ behavior: "smooth", block: "start" });
   });
+
+  if (analysisOpen) renderAnalysis();
 }
 
 // ---- My banks: one combined balance, add and remove ----
@@ -692,30 +932,171 @@ function renderMyBanks(s) {
   });
 }
 
+// ---- The plain-words verdict, shared by the Today card and the chat ----
+function verdictFor(s) {
+  if (s.balance <= 0) {
+    if (s.mode === "irregular") {
+      return {
+        title: "You are out of money for now.",
+        text: "There is nothing left to spend. As money comes in, Padi will work out a new safe daily."
+      };
+    }
+    return {
+      title: "You are out of money until payday.",
+      text: "There is nothing left to spend. Payday is " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + " — hold on till then."
+    };
+  }
+  const ratio = s.dailySafe / Math.max(1, s.dailyActual);
+  if (ratio >= 1.2) {
+    if (s.mode === "irregular") {
+      return { title: "You are comfortable.", text: "At this pace your money stretches well past this week." };
+    }
+    return { title: "You are comfortable.", text: "At this pace you will reach payday with money to spare." };
+  }
+  if (ratio >= 0.8) {
+    if (s.mode === "irregular") {
+      return {
+        title: "You will make it through the week — but slow down a little.",
+        text: "You have been spending about ₦" + naira(s.dailyActual) + " a day, and your safe number is ₦" + naira(s.dailySafe) + ". Keep it under that and the week is fine."
+      };
+    }
+    return {
+      title: "You will make it — but slow down a little.",
+      text: "You have been spending about ₦" + naira(s.dailyActual) + " a day, and your safe number is ₦" + naira(s.dailySafe) + ". Keep it under that and payday is fine."
+    };
+  }
+  if (s.mode === "irregular") {
+    const daysOfMoney = s.balance / Math.max(1, s.dailyActual);
+    return {
+      title: "Slow down — at this pace your money runs out in about " + Math.max(1, Math.round(daysOfMoney)) + " days.",
+      text: "You spend about ₦" + naira(s.dailyActual) + " a day, and your safe number is ₦" + naira(s.dailySafe) + " a day."
+    };
+  }
+  const daysOfMoney = s.balance / Math.max(1, s.dailyActual);
+  const runOut = new Date(today.getTime() + daysOfMoney * 86400000);
+  return {
+    title: "Slow down — you will run out around " + runOut.getDate() + " " + monthNames[runOut.getMonth()] + ".",
+    text: "At ₦" + naira(s.dailyActual) + " a day, this money finishes before payday. Your safe number is ₦" + naira(s.dailySafe) + " a day."
+  };
+}
+
 // ---- The answer logic (same honest maths as before) ----
 // You can spend the amount if, after it, you still have at least ₦3,000 a day
-// for food and transport until payday. That is the whole test.
-function affordAnswer(amountNaira) {
+// for food and transport over the horizon — until payday for a salary, or this
+// week when money comes in as it comes. That is the whole test.
+// analyseSpend returns the structured answer; the chat and the pre-spend check
+// both use it, so they can never disagree.
+function analyseSpend(amountNaira) {
   const s = compute();
   const amountKobo = Math.round(amountNaira * 100);
-  const mustKeep = FLOOR_PER_DAY * s.daysLeft;
-  const maxAffordable = (s.balance - mustKeep) / 100; // naira
-  if (amountKobo <= s.balance - mustKeep) {
-    const leftPerDay = (s.balance - amountKobo) / s.daysLeft / 100;
-    return "<b>Yes — you can.</b> That costs ₦" + fmt(amountNaira) +
-      ", and afterwards you would still have ₦" + fmt(leftPerDay) +
-      " a day until payday. Go ahead.";
+  const expectedIn = s.mode === "irregular" ? s.expectedWeekIn : 0;
+  const mustKeep = FLOOR_PER_DAY * s.horizonDays;
+  const maxAffordable = (s.balance + expectedIn - mustKeep) / 100; // naira
+  const safeAfter = Math.max(0, (s.balance + expectedIn - amountKobo) / s.horizonDays / 100);
+  const waitLine = s.mode === "salary"
+    ? "Wait till payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", or send a smaller amount."
+    : "Wait for money to come in, or send a smaller amount.";
+  if (amountKobo <= s.balance + expectedIn - mustKeep) {
+    const leftPerDay = (s.balance + expectedIn - amountKobo) / s.horizonDays / 100;
+    const tail = s.mode === "salary" ? " a day until payday. Go ahead." : " a day this week. Go ahead.";
+    return {
+      status: "fits", maxAffordable, safeAfter,
+      message: "<b>Yes — you can.</b> That costs ₦" + fmt(amountNaira) +
+        ", and afterwards you would still have ₦" + fmt(leftPerDay) + tail
+    };
   }
-  if (amountKobo <= s.balance) {
+  if (amountKobo <= s.balance + expectedIn) {
     const suggestion = maxAffordable > 0
       ? "The most you can send now and still eat and move every day is ₦" + fmt(maxAffordable) + ". "
       : "Right now there is no room — even your daily minimum needs the money that is left. ";
-    return "<b>Not this week.</b> " + suggestion +
-      "Wait till payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] +
-      ", or send a smaller amount.";
+    return {
+      status: "tight", maxAffordable, safeAfter,
+      message: "<b>Not this week.</b> " + suggestion + waitLine
+    };
   }
-  return "<b>That is more than you have.</b> You have ₦" + fmt(s.balance / 100) +
-    " left, and this costs ₦" + fmt(amountNaira) + ". It does not fit — not this month.";
+  const tail = s.mode === "salary" ? "It does not fit — not this month." : "It does not fit — not right now.";
+  return {
+    status: "over", maxAffordable, safeAfter,
+    message: "<b>That is more than you have.</b> You have ₦" + fmt(s.balance / 100) +
+      " left, and this costs ₦" + fmt(amountNaira) + ". " + tail
+  };
+}
+function affordAnswer(amountNaira) { return analyseSpend(amountNaira).message; }
+
+// ---- Analyse my spending ----
+// One clean function that reads the real log and works out real stats.
+// The real AI takes this over later; it returns the same shape (a card of
+// plain-words stats), so the wiring stays the same.
+function analyseSpending() {
+  const s = compute();
+  const wl = windowLabel(s);
+  const byCat = {};
+  let totalSpent = 0;
+  const debits = [];
+  windowTxns().forEach(t => {
+    if (t.type !== "debit") return;
+    debits.push(t);
+    totalSpent += t.amount;
+    byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+  });
+  const top = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const biggest = debits.slice().sort((a, b) => b.amount - a.amount).slice(0, 3);
+  const share = a => totalSpent > 0 ? Math.round(a / totalSpent * 100) : 0;
+
+  let obs;
+  if (s.dailyActual > s.dailySafe) {
+    obs = "You are spending faster than your safe daily — about ₦" + naira(s.dailyActual) + " a day against a safe ₦" + naira(s.dailySafe) + ".";
+  } else if (top.length && share(top[0][1]) >= 40) {
+    obs = "Most of your money goes on " + (CAT_LABELS[top[0][0]] || top[0][0]).toLowerCase() +
+      " — ₦" + share(top[0][1]) + " of every ₦100 you spend.";
+  } else if (top.length && (byCat.transport || 0) > (byCat.food || 0) + (byCat.groceries || 0)) {
+    obs = "You spend more getting around than on food — transport is ₦" + naira(byCat.transport || 0) +
+      " against ₦" + naira((byCat.food || 0) + (byCat.groceries || 0)) + " for food and groceries.";
+  } else if (top.length && share(byCat.fun || 0) >= 10) {
+    obs = "Fun is taking ₦" + share(byCat.fun || 0) + " of every ₦100 you spend — worth a look.";
+  } else {
+    obs = "Your spending is spread out — no single thing is eating your money.";
+  }
+
+  let html = "<h2 style=\"font-size:18px\">What your money has been doing</h2>" +
+    "<p class=\"lede\" style=\"margin-bottom:4px\">" + (s.mode === "salary" ? "Since " + s.winStart.getDate() + " " + monthNames[s.winStart.getMonth()] : "In the last 14 days") +
+    " · worked out from your banks.</p>";
+  html += "<p class=\"an-h\">Where it goes</p>";
+  if (top.length) {
+    top.forEach(([c, a]) => {
+      html += "<div class=\"an-row\"><div><div class=\"an-what\">" + (CAT_LABELS[c] || c) + "</div>" +
+        "<div class=\"an-sub\">₦" + share(a) + " of every ₦100</div></div>" +
+        "<div class=\"an-amt\">₦" + naira(a) + "</div></div>";
+    });
+  } else {
+    html += "<p class=\"lede\">Nothing spent yet.</p>";
+  }
+  html += "<p class=\"an-h\">Biggest single spends</p>";
+  if (biggest.length) {
+    biggest.forEach(t => {
+      html += "<div class=\"an-row\"><div><div class=\"an-what\">" + escapeHtml(t.narration) + "</div></div>" +
+        "<div class=\"an-amt\">₦" + naira(t.amount) + "</div></div>";
+    });
+  } else {
+    html += "<p class=\"lede\">Nothing spent yet.</p>";
+  }
+  html += "<p class=\"an-h\">Every day</p>" +
+    "<div class=\"an-row\"><div><div class=\"an-what\">About this much a day</div>" +
+    "<div class=\"an-sub\">Not counting rent</div></div>" +
+    "<div class=\"an-amt\">₦" + naira(s.dailyActual) + "</div></div>";
+  html += "<p class=\"an-obs\"><b>Padi's take:</b> " + obs + "</p>";
+  html += "<p style=\"margin-top:16px;text-align:right\"><button type=\"button\" class=\"linkbtn\" id=\"analysisClose\" style=\"text-decoration:none\">Close</button></p>";
+  return html;
+}
+function renderAnalysis() {
+  const card = document.getElementById("analysisCard");
+  card.innerHTML = analyseSpending();
+  card.classList.remove("hidden");
+  const close = document.getElementById("analysisClose");
+  if (close) close.addEventListener("click", () => {
+    analysisOpen = false;
+    card.classList.add("hidden");
+  });
 }
 
 // ---- Chat ----
@@ -732,31 +1113,6 @@ function renderChat() {
     div.innerHTML = m.text;
     thread.appendChild(div);
   });
-}
-// The plain-words verdict, shared by the Today card and the chat.
-function verdictFor(s) {
-  if (s.balance <= 0) {
-    return {
-      title: "You are out of money until payday.",
-      text: "There is nothing left to spend. Payday is " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + " — hold on till then."
-    };
-  }
-  const ratio = s.dailySafe / Math.max(1, s.dailyActual);
-  if (ratio >= 1.2) {
-    return { title: "You are comfortable.", text: "At this pace you will reach payday with money to spare." };
-  }
-  if (ratio >= 0.8) {
-    return {
-      title: "You will make it — but slow down a little.",
-      text: "You have been spending about ₦" + naira(s.dailyActual) + " a day, and your safe number is ₦" + naira(s.dailySafe) + ". Keep it under that and payday is fine."
-    };
-  }
-  const daysOfMoney = s.balance / Math.max(1, s.dailyActual);
-  const runOut = new Date(today.getTime() + daysOfMoney * 86400000);
-  return {
-    title: "Slow down — you will run out around " + runOut.getDate() + " " + monthNames[runOut.getMonth()] + ".",
-    text: "At ₦" + naira(s.dailyActual) + " a day, this money finishes before payday. Your safe number is ₦" + naira(s.dailySafe) + " a day."
-  };
 }
 
 // Padi knows your money and only talks about your money. It never asks for a
@@ -798,21 +1154,38 @@ function extractAmount(text) {
 function hasAny(t, arr) { return arr.some(w => t.includes(w)); }
 function spendByCategory() {
   const byCat = {};
-  transactions.forEach(tr => {
+  windowTxns().forEach(tr => {
     if (tr.type !== "debit") return;
     byCat[tr.category] = (byCat[tr.category] || 0) + tr.amount;
   });
   return Object.entries(byCat).sort((a, b) => b[1] - a[1]);
 }
+function ordinal(n) { return n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"); }
 function followUpAnswer(when) {
   const s = compute();
+  if (s.mode === "irregular") {
+    if (when === "next month") {
+      return "Next month works the same way — your money comes in as it comes, and I work out your safe daily from what has come in lately.";
+    }
+    const label = when === "tomorrow" ? "Tomorrow" : "Next week";
+    if (lastCtx && lastCtx.type === "afford") {
+      const mustKeep = FLOOR_PER_DAY * 7;
+      if (lastCtx.amount * 100 <= s.balance + s.expectedWeekIn - mustKeep) {
+        const leftThen = (s.balance + s.expectedWeekIn - lastCtx.amount * 100) / 7 / 100;
+        return "<b>Yes — even " + when + ".</b> Sending ₦" + fmt(lastCtx.amount) + " then still leaves you ₦" + fmt(leftThen) + " a day for that week.";
+      }
+      const maxThen = (s.balance + s.expectedWeekIn - mustKeep) / 100;
+      return "<b>" + label + " it gets tighter.</b> The most you could send then and still eat and move every day is ₦" + fmt(Math.max(0, maxThen)) + ".";
+    }
+    return label + " works the same way — your safe daily is ₦" + naira(s.dailySafe) + " a day, based on what has come in lately.";
+  }
   if (when === "next month") {
-    return "After payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", your salary of ₦350,000 lands and a new month starts. Ask me again then and I will work out your new safe daily.";
+    return "After payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", your salary of ₦" + fmt(income.salaryKobo / 100) + " lands and a new month starts. Ask me again then and I will work out your new safe daily.";
   }
   const daysAhead = when === "tomorrow" ? 1 : 7;
   const future = new Date(today.getTime() + daysAhead * 86400000);
   if (future >= s.payday) {
-    return "By " + when + ", payday will have come — your salary lands on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", so you will have a fresh ₦350,000 to work with.";
+    return "By " + when + ", payday will have come — your salary lands on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", so you will have a fresh ₦" + fmt(income.salaryKobo / 100) + " to work with.";
   }
   const daysLeftThen = Math.max(1, daysBetween(future, s.payday));
   const safeThen = s.balance / daysLeftThen;
@@ -843,40 +1216,60 @@ function padiReply(text) {
 
   // 2. Payday
   if (hasAny(t, [" payday ", " get paid ", " salary day "])) {
-    return "Payday is <b>" + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + "</b> — " + s.daysLeft + " days from now. Your salary of ₦350,000 lands then.";
+    if (s.mode === "irregular") {
+      return "You don't have a fixed payday — your money comes in as it comes. In the last 14 days, <b>₦" + naira(s.inflow) + "</b> came in — about ₦" + naira(s.avgDailyIn) + " a day.";
+    }
+    return "Payday is <b>" + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + "</b> — " + s.daysLeft + " days from now. Your salary of ₦" + fmt(income.salaryKobo / 100) + " lands then.";
+  }
+
+  // 2b. Money coming in (irregular earners)
+  if (s.mode === "irregular" && hasAny(t, [" came in ", " money in ", " how much did i make ", " how much did i earn ", " did i earn ", " how much came in "])) {
+    return "In the last 14 days, <b>₦" + naira(s.inflow) + "</b> came in — about ₦" + naira(s.avgDailyIn) + " a day.";
   }
 
   // 3. Salary
   if (hasAny(t, [" salary ", " how much do i earn ", " how much do i make ", " my pay "])) {
-    return "Your salary is <b>₦350,000</b> a month, paid on the 25th. Next payday is " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", " + s.daysLeft + " days away.";
+    if (s.mode === "irregular") {
+      return "You don't have a fixed salary — your money comes in as it comes. In the last 14 days, <b>₦" + naira(s.inflow) + "</b> came in — about ₦" + naira(s.avgDailyIn) + " a day.";
+    }
+    return "Your salary is <b>₦" + fmt(income.salaryKobo / 100) + "</b> a month, paid on the " + ordinal(income.payday) + ". Next payday is " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", " + s.daysLeft + " days away.";
   }
 
   // 4. How much can I spend over a period?
   const mDays = tt.match(/how much can i spend in (\d+) days/);
   if (mDays) {
-    const d = Math.min(parseInt(mDays[1], 10), s.daysLeft);
+    const d = Math.min(parseInt(mDays[1], 10), s.horizonDays);
+    if (s.mode === "irregular") {
+      return "At ₦" + naira(s.dailySafe) + " a day, you can spend <b>₦" + naira(s.dailySafe * d) + "</b> over the next " + d + " days — based on what has come in lately.";
+    }
     return "At ₦" + naira(s.dailySafe) + " a day, you can spend <b>₦" + naira(s.dailySafe * d) + "</b> over the next " + d + " days — that takes you right up to payday.";
   }
   if (/how much can i spend this week/.test(tt)) {
+    if (s.mode === "irregular") {
+      return "This week you can spend <b>₦" + naira(s.dailySafe * 7) + "</b> — ₦" + naira(s.dailySafe) + " a day for 7 days, based on what has come in lately.";
+    }
     const d = Math.min(7, s.daysLeft);
     return "This week you can spend <b>₦" + naira(s.dailySafe * d) + "</b> — ₦" + naira(s.dailySafe) + " a day for " + d + " days.";
   }
   if (/how much can i spend this month/.test(tt)) {
+    if (s.mode === "irregular") {
+      return "You have <b>₦" + naira(s.balance) + "</b> left, and your safe number is ₦" + naira(s.dailySafe) + " a day, based on what has come in lately.";
+    }
     return "This month you have <b>₦" + naira(s.balance) + "</b> left to spend, and your safe number is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
   }
 
   // 5. Spending breakdown (past tense + a category) / total spent
   if (cat && hasAny(t, [" spent ", " did i spend ", " how much did i spend ", " what did i spend "])) {
-    const entries = transactions.filter(tr => tr.type === "debit" && tr.category === cat);
+    const entries = windowTxns().filter(tr => tr.type === "debit" && tr.category === cat);
     const total = entries.reduce((a, tr) => a + tr.amount, 0);
     const label = CAT_LABELS[cat] || cat;
-    if (!total) return "Nothing on " + label.toLowerCase() + " this cycle — you have not spent anything there yet.";
+    if (!total) return "Nothing on " + label.toLowerCase() + " " + windowLabel(s) + " — you have not spent anything there yet.";
     const top3 = entries.slice(-3).reverse().map(tr => escapeHtml(tr.narration) + " ₦" + naira(tr.amount));
-    return "You spent <b>₦" + naira(total) + "</b> on " + label.toLowerCase() + " this cycle — " + top3.join(", ") + ".";
+    return "You spent <b>₦" + naira(total) + "</b> on " + label.toLowerCase() + " " + windowLabel(s) + " — most recent: " + top3.join(", ") + ".";
   }
   if (hasAny(t, [" spent ", " how much did i spend", " what did i spend", " total spend", " how much have i spent"])) {
     const top = spendByCategory().slice(0, 3);
-    return "You have spent <b>₦" + naira(s.spent) + "</b> so far this cycle. Most of it went on " +
+    return "You have spent <b>₦" + naira(s.spent) + "</b> so far " + windowLabel(s) + ". Most of it went on " +
       top.map(([c, a]) => (CAT_LABELS[c] || c) + " ₦" + naira(a)).join(" · ") + ".";
   }
 
@@ -894,6 +1287,14 @@ function padiReply(text) {
 
   // 6. Balance — Padi already knows it, never ask for it.
   if (hasAny(t, [" balance ", " how much do i have ", " how much money do i have ", " how much have i got ", " what is left ", " what's left ", " whats left ", " how much is left ", " in my account ", " money left ", " money do i have ", " what do i have ", " my account balance "])) {
+    if (s.mode === "irregular") {
+      if (banks.length > 1) {
+        return "You have <b>₦" + naira(s.balance) + "</b> left across your " + banks.length + " banks — " +
+          banks.map(b => b.name + " ₦" + naira(b.balanceKobo)).join(", ") +
+          ". That is ₦" + naira(s.dailySafe) + " a day this week, based on what has come in lately.";
+      }
+      return "You have <b>₦" + naira(s.balance) + "</b> left in your account. That is ₦" + naira(s.dailySafe) + " a day this week, based on what has come in lately.";
+    }
     if (banks.length > 1) {
       return "You have <b>₦" + naira(s.balance) + "</b> left across your " + banks.length + " banks — " +
         banks.map(b => b.name + " ₦" + naira(b.balanceKobo)).join(", ") +
@@ -904,6 +1305,9 @@ function padiReply(text) {
 
   // 7. Safe daily (no amount in the question — it is about the limit, not a purchase)
   if (amount === 0 && hasAny(t, [" spend today ", " can i spend ", " how much can i spend ", " what can i spend ", " safe to spend "])) {
+    if (s.mode === "irregular") {
+      return "You can spend <b>₦" + naira(s.dailySafe) + "</b> today — that is your safe number for this week, based on what has come in lately.";
+    }
     return "You can spend <b>₦" + naira(s.dailySafe) + "</b> today — that is your safe number until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
   }
 
@@ -926,6 +1330,9 @@ function padiReply(text) {
 
   // 11. Who is Padi / what can it do
   if (hasAny(t, [" who are you ", " what can you do ", " what do you do ", " help ", " what are you "])) {
+    if (s.mode === "irregular") {
+      return "I'm Padi — your padi for money. Ask me your balance, what you can spend today, what you spent on something, or whether you can afford something.";
+    }
     return "I'm Padi — your padi for money. Ask me your balance, what you can spend today, what you spent on something, when payday is, or whether you can afford something.";
   }
 
@@ -987,7 +1394,7 @@ document.getElementById("suBtn").addEventListener("click", () => {
   account = { name, email, pass };
   LS.set("account", account);
   LS.set("session", true);
-  openBankStep("connect");
+  openIncomeStep("setup");
 });
 
 document.getElementById("liBtn").addEventListener("click", () => {
@@ -1001,8 +1408,39 @@ document.getElementById("liBtn").addEventListener("click", () => {
   }
   err.classList.remove("show");
   LS.set("session", true);
-  showApp("today");
+  if (!banks.length) openBankStep("connect");
+  else showApp("today");
 });
+
+document.querySelectorAll("#incomeOptions .bank-row").forEach(row => {
+  row.addEventListener("click", () => {
+    incomeChoice = row.dataset.mode;
+    renderIncomeOptions();
+  });
+});
+document.getElementById("incomeBtn").addEventListener("click", () => {
+  const err = document.getElementById("incomeError");
+  if (incomeChoice === "salary") {
+    const sal = parseFloat(document.getElementById("inSalary").value);
+    const pd = parseInt(document.getElementById("inPayday").value, 10);
+    if (!sal || sal <= 0) { err.textContent = "How much is your salary each month?"; err.classList.add("show"); return; }
+    if (!pd || pd < 1 || pd > 28) { err.textContent = "Payday is a day of the month, from 1 to 28."; err.classList.add("show"); return; }
+    err.classList.remove("show");
+    income = { mode: "salary", salaryKobo: Math.round(sal * 100), payday: pd };
+    transactions = seedSalaryTxns(income.salaryKobo, income.payday);
+  } else {
+    err.classList.remove("show");
+    income = { mode: "irregular" };
+    transactions = seedIrregularTxns();
+  }
+  LS.set("income", income);
+  LS.set("txns", transactions);
+  lastCtx = null; LS.set("lastctx", null);
+  reconcileBanks();
+  if (incomeMode === "change") showApp("today");
+  else openBankStep("connect");
+});
+document.getElementById("incomeBack").addEventListener("click", () => showApp("today"));
 
 function buildBankList() {
   const list = document.getElementById("bankList");
@@ -1038,7 +1476,8 @@ document.getElementById("bankConnectBtn").addEventListener("click", () => {
   LS.set("banks", banks);
   showApp("today");
 });
-document.getElementById("bankSkip").addEventListener("click", () => showApp("today"));
+document.getElementById("bankBack").addEventListener("click", () => showApp("today"));
+document.getElementById("noBankBtn").addEventListener("click", () => openBankStep("connect"));
 
 // ---- App wiring ----
 document.getElementById("logoutBtn").addEventListener("click", () => {
@@ -1067,6 +1506,23 @@ document.getElementById("actTxns").addEventListener("click", () => {
 document.getElementById("actBank").addEventListener("click", () => openBankStep("add"));
 document.getElementById("bankAddBtn").addEventListener("click", () => openBankStep("add"));
 
+document.getElementById("analyseBtn").addEventListener("click", () => {
+  analysisOpen = true;
+  renderAnalysis();
+  document.getElementById("analysisCard").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+document.querySelectorAll("#ioChips .chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("#ioChips .chip").forEach(c => c.classList.remove("on"));
+    chip.classList.add("on");
+    const isIn = chip.dataset.io === "in";
+    document.getElementById("outForm").classList.toggle("hidden", isIn);
+    document.getElementById("inForm").classList.toggle("hidden", !isIn);
+    document.getElementById("preSpendCard").classList.add("hidden");
+    pendingSpend = null;
+  });
+});
 document.querySelectorAll("#catChips .chip").forEach(chip => {
   chip.addEventListener("click", () => {
     document.querySelectorAll("#catChips .chip").forEach(c => c.classList.remove("on"));
@@ -1074,33 +1530,90 @@ document.querySelectorAll("#catChips .chip").forEach(chip => {
     selectedCat = chip.dataset.cat;
   });
 });
+document.querySelectorAll("#inCatChips .chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("#inCatChips .chip").forEach(c => c.classList.remove("on"));
+    chip.classList.add("on");
+    selectedInCat = chip.dataset.cat;
+  });
+});
 document.querySelectorAll("#quickChips .chip").forEach(chip => {
   chip.addEventListener("click", () => {
     document.getElementById("newAmount").value = chip.dataset.amount;
   });
 });
-document.getElementById("addBtn").addEventListener("click", () => {
+
+// Check before you spend: Padi analyses the spend first, then you choose
+// whether to log it.
+document.getElementById("checkBtn").addEventListener("click", () => {
   const what = document.getElementById("newWhat").value.trim();
   const amount = parseFloat(document.getElementById("newAmount").value);
+  const confirm = document.getElementById("addConfirm");
+  const card = document.getElementById("preSpendCard");
+  if (!what || !amount || amount <= 0) {
+    card.classList.add("hidden");
+    pendingSpend = null;
+    confirm.className = "confirm show";
+    confirm.style.color = "#FF7A7A";
+    confirm.textContent = "Tell Padi what you are about to buy and how much — both boxes, please.";
+    return;
+  }
+  confirm.className = "confirm";
+  const res = analyseSpend(amount);
+  pendingSpend = { what, amount, cat: selectedCat };
+  let html = res.message;
+  if (res.status === "tight") {
+    html += "<br><span style=\"color:#8EA6CC\">If you log it anyway, your safe daily becomes ₦" + fmt(res.safeAfter) + " a day.</span>";
+  }
+  document.getElementById("preSpendText").innerHTML = html;
+  document.getElementById("logSpendBtn").textContent = res.status === "fits" ? "Log this spend" : "Log it anyway";
+  card.classList.remove("hidden");
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+document.getElementById("logSpendBtn").addEventListener("click", () => {
+  if (!pendingSpend) return;
+  const iso = today.toISOString().slice(0, 10);
+  transactions.push({ date: iso, narration: pendingSpend.what, amount: Math.round(pendingSpend.amount * 100), type: "debit", category: pendingSpend.cat });
+  deductFromBanks(Math.round(pendingSpend.amount * 100));
+  LS.set("txns", transactions);
+  const confirm = document.getElementById("addConfirm");
+  const s = compute();
+  confirm.className = "confirm show";
+  confirm.style.color = "#5AA9FF";
+  confirm.textContent = "Logged ₦" + fmt(pendingSpend.amount) + " — " + (CAT_LABELS[pendingSpend.cat] || pendingSpend.cat) +
+    ". Your safe daily is now ₦" + naira(s.dailySafe) + ".";
+  pendingSpend = null;
+  document.getElementById("preSpendCard").classList.add("hidden");
+  document.getElementById("newWhat").value = "";
+  document.getElementById("newAmount").value = "";
+  render();
+});
+document.getElementById("cancelSpendBtn").addEventListener("click", () => {
+  pendingSpend = null;
+  document.getElementById("preSpendCard").classList.add("hidden");
+});
+document.getElementById("addInBtn").addEventListener("click", () => {
+  const what = document.getElementById("inWhat").value.trim();
+  const amount = parseFloat(document.getElementById("inAmount").value);
   const confirm = document.getElementById("addConfirm");
   if (!what || !amount || amount <= 0) {
     confirm.className = "confirm show";
     confirm.style.color = "#FF7A7A";
-    confirm.textContent = "Tell Padi what you bought and how much — both boxes, please.";
+    confirm.textContent = "Tell Padi what the money is and how much — both boxes, please.";
     return;
   }
   const iso = today.toISOString().slice(0, 10);
-  transactions.push({ date: iso, narration: what, amount: Math.round(amount * 100), type: "debit", category: selectedCat });
-  deductFromBanks(Math.round(amount * 100));
+  transactions.push({ date: iso, narration: what, amount: Math.round(amount * 100), type: "credit", category: selectedInCat });
+  addToBanks(Math.round(amount * 100));
   LS.set("txns", transactions);
-  document.getElementById("newWhat").value = "";
-  document.getElementById("newAmount").value = "";
-  render();
   const s = compute();
   confirm.className = "confirm show";
   confirm.style.color = "#5AA9FF";
-  confirm.textContent = "Added ₦" + fmt(amount) + " — " + (CAT_LABELS[selectedCat] || selectedCat) +
-    ". Your safe daily is now ₦" + naira(s.dailySafe) + ".";
+  confirm.textContent = "Added ₦" + fmt(amount) + " — " + (CAT_LABELS[selectedInCat] || selectedInCat) +
+    ". You now have ₦" + naira(s.balance) + " left.";
+  document.getElementById("inWhat").value = "";
+  document.getElementById("inAmount").value = "";
+  render();
 });
 
 document.getElementById("chatSend").addEventListener("click", () => {
@@ -1122,7 +1635,8 @@ document.querySelectorAll("#chatChips .chip").forEach(chip => {
 (function boot() {
   const session = LS.get("session", false);
   if (account && session) {
-    showApp("today");
+    if (!banks.length) openBankStep("connect");
+    else showApp("today");
   } else if (account) {
     showOnboarding("stepLogin");
   } else {
