@@ -165,6 +165,13 @@
   .txn .amt.debit { color: #FF8A80; }
   .txn .amt.credit { color: #5AA9FF; }
   .txn .cat { display: inline-block; font-size: 11px; font-weight: 700; color: #9DB8E8; background: #16305E; border-radius: 999px; padding: 2px 8px; margin-top: 3px; }
+  .bank-item { display: flex; align-items: center; gap: 10px; padding: 13px 0; border-top: 1px solid #1D3A66; font-size: 14px; }
+  .bank-item:first-child { border-top: none; }
+  .bank-item .bank-name { font-weight: 700; color: #F2F7FF; }
+  .bank-item .bank-sub { color: #8EA6CC; font-size: 12px; }
+  .bank-item .bank-amt { font-weight: 800; white-space: nowrap; margin-left: auto; }
+  .bank-remove { background: none; border: none; color: #FF8A80; font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 0; flex: none; }
+  .bank-row:disabled { opacity: .45; cursor: default; }
   .bank-line { margin-top: 36px; font-size: 14px; color: #8EA6CC; text-align: center; }
   .bank-line button { background: none; border: none; color: #5AA9FF; font-size: 14px; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline; }
 
@@ -266,8 +273,8 @@
     <!-- Connect your bank -->
     <div id="stepBank" class="onb-form hidden">
       <div class="wordmark">Spend Padi</div>
-      <h2>Connect your bank</h2>
-      <p class="lede">Let your bank fill in the numbers for you.</p>
+      <h2 id="bankStepTitle">Connect your banks</h2>
+      <p class="lede" id="bankStepLede">Pick one or more — your money is added together.</p>
       <div id="bankList"></div>
       <div class="secure-note">When you connect, your bank asks you to log in in its own secure window. Padi never sees your password, and you can disconnect any time.</div>
       <button class="btn" id="bankConnectBtn" disabled>Connect</button>
@@ -299,7 +306,7 @@
           <button class="eye-btn" id="eyeBtn" type="button" aria-label="Hide balance"></button>
         </div>
         <p class="balance"><small>₦</small><span id="balanceNum"></span></p>
-        <p class="balance-label">left in your account</p>
+        <p class="balance-label" id="balanceLabel">left in your account</p>
         <div class="rule"></div>
         <p class="safe-label">Safe to spend today</p>
         <p class="safe-num" id="answerLine"></p>
@@ -322,9 +329,18 @@
         </button>
         <button class="action" id="actBank" type="button">
           <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9"/><path d="M12 3l9 5H3l9-5z"/></svg></span>
-          <span>Connect bank</span>
+          <span>Add bank</span>
         </button>
       </div>
+
+      <section id="banksSection">
+        <div class="sec-head">
+          <h2>My banks</h2>
+          <button class="linkbtn" id="bankAddBtn" type="button" style="text-decoration:none">Add a bank</button>
+        </div>
+        <p class="lede" id="banksLede"></p>
+        <div class="card" id="bankItems" style="padding:6px 20px"></div>
+      </section>
 
       <section id="addSection">
         <h2>Add spending</h2>
@@ -449,11 +465,14 @@ const CAT_LABELS = {
   bills: "Bills", family: "Family", fun: "Fun", rent: "Rent", salary: "Salary", other: "Other", manual: "Other"
 };
 let selectedCat = "food";
-let selectedBank = null;
 let balanceHidden = false;
 let showAllTxns = false;
 let account = LS.get("account", null);
-let bank = LS.get("bank", null);
+// Banks: more than one, one combined balance. `banks` is loaded after
+// compute() is defined, because the split has to add up to the real total.
+let banks = [];
+let bankMode = "connect"; // "connect" on first setup, "add" when adding later
+let selectedBanks = [];
 let transactions = LS.get("txns", null);
 if (!transactions || !transactions.length) { transactions = SEED_TXNS.slice(); LS.set("txns", transactions); }
 let chat = LS.get("chat", []);
@@ -496,6 +515,43 @@ function compute() {
     dailyActual: nonRent / spentDays
   };
 }
+// ---- Banks: more than one, one combined balance ----
+// The split is GTBank ₦70,000 + Kuda ₦36,000 = ₦106,000, the same total
+// the transactions already give. Splitting never changes the total.
+function splitAcrossBanks(names, totalKobo) {
+  if (!names.length) return [];
+  if (names.length === 1) return [{ name: names[0], balanceKobo: totalKobo }];
+  const first = Math.round(totalKobo * 70 / 106);
+  return names.map((n, i) => ({ name: n, balanceKobo: i === 0 ? first : i === 1 ? totalKobo - first : 0 }));
+}
+function loadBanks() {
+  const total = compute().balance;
+  const stored = LS.get("banks", null);
+  if (Array.isArray(stored) && stored.length) {
+    banks = stored;
+    // Keep the stored split honest: it must add up to the real total.
+    const sum = banks.reduce((a, b) => a + (b.balanceKobo || 0), 0);
+    if (sum !== total) banks[0].balanceKobo += (total - sum);
+    LS.set("banks", banks);
+    return;
+  }
+  const oldBank = LS.get("bank", null);
+  if (oldBank && oldBank !== "Kuda") banks = splitAcrossBanks([oldBank, "Kuda"], total);
+  else if (oldBank === "Kuda") banks = [{ name: "Kuda", balanceKobo: total }];
+  else banks = splitAcrossBanks(["GTBank", "Kuda"], total);
+  LS.set("banks", banks);
+  LS.del("bank");
+}
+loadBanks();
+function deductFromBanks(amountKobo) {
+  let left = amountKobo;
+  for (const b of banks) {
+    if (left <= 0) break;
+    const take = Math.min(b.balanceKobo, left);
+    b.balanceKobo -= take; left -= take;
+  }
+  LS.set("banks", banks);
+}
 function firstName() {
   return account && account.name ? account.name.split(" ")[0] : "there";
 }
@@ -535,10 +591,17 @@ function switchTab(tab) {
     setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50);
   }
 }
-function openBankStep() {
-  selectedBank = bank || null;
+function openBankStep(mode) {
+  bankMode = mode || "connect";
+  selectedBanks = bankMode === "add" ? [] : banks.map(b => b.name);
+  document.getElementById("bankStepTitle").textContent = bankMode === "add" ? "Add a bank" : "Connect your banks";
+  document.getElementById("bankStepLede").textContent = bankMode === "add"
+    ? "Pick a bank to add. New banks start empty."
+    : "Pick one or more — your money is added together.";
   buildBankList();
-  document.getElementById("bankConnectBtn").disabled = !selectedBank;
+  const btn = document.getElementById("bankConnectBtn");
+  btn.disabled = selectedBanks.length === 0;
+  btn.textContent = bankMode === "add" ? "Add bank" : "Connect " + selectedBanks.length + (selectedBanks.length === 1 ? " bank" : " banks");
   showOnboarding("stepBank");
 }
 
@@ -555,6 +618,8 @@ function render() {
   document.getElementById("eyeBtn").innerHTML = balanceHidden ? EYE_OFF : EYE_OPEN;
   document.getElementById("eyeBtn").setAttribute("aria-label", balanceHidden ? "Show balance" : "Hide balance");
   document.getElementById("balanceNum").textContent = balanceHidden ? "••••••" : naira(s.balance);
+  document.getElementById("balanceLabel").textContent = banks.length > 1 ? "left across " + banks.length + " banks" : "left in your account";
+  renderMyBanks(s);
   document.getElementById("daysLeft").textContent = s.daysLeft;
   document.getElementById("paydayLabel").textContent =
     s.payday.getDate() + " " + monthNames[s.payday.getMonth()];
@@ -594,13 +659,37 @@ function render() {
   document.getElementById("txnToggle").textContent = showAllTxns ? "Show less" : "View all";
 
   const bl = document.getElementById("bankLine");
-  if (bank) {
-    bl.innerHTML = escapeHtml(bank) + " connected · <button type='button' id='bankChange'>Change bank</button>";
-    document.getElementById("bankChange").addEventListener("click", openBankStep);
-  } else {
-    bl.innerHTML = "Your bank is not connected · <button type='button' id='bankChange'>Connect your bank</button>";
-    document.getElementById("bankChange").addEventListener("click", openBankStep);
-  }
+  bl.innerHTML = banks.map(b => escapeHtml(b.name)).join(" + ") + " connected · <button type='button' id='bankManage'>Manage banks</button>";
+  document.getElementById("bankManage").addEventListener("click", () => {
+    document.getElementById("banksSection").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+// ---- My banks: one combined balance, add and remove ----
+function renderMyBanks(s) {
+  document.getElementById("banksLede").textContent = "Your money is added together — ₦" + naira(s.balance) + " in total.";
+  const wrap = document.getElementById("bankItems");
+  wrap.innerHTML = "";
+  banks.forEach(b => {
+    const div = document.createElement("div");
+    div.className = "bank-item";
+    div.innerHTML = '<div><div class="bank-name">' + escapeHtml(b.name) + '</div>' +
+      '<div class="bank-sub">' + (b.balanceKobo > 0 ? "₦" + naira(b.balanceKobo) + " here" : "Nothing here yet") + '</div></div>' +
+      '<div class="bank-amt">₦' + naira(b.balanceKobo) + '</div>' +
+      (banks.length > 1 ? '<button type="button" class="bank-remove" data-bank="' + escapeHtml(b.name) + '">Remove</button>' : '');
+    wrap.appendChild(div);
+  });
+  wrap.querySelectorAll(".bank-remove").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const name = btn.dataset.bank;
+      const gone = banks.find(x => x.name === name);
+      banks = banks.filter(x => x.name !== name);
+      // Removing a bank never loses money: its balance moves to the first bank left.
+      if (gone && banks.length) banks[0].balanceKobo += gone.balanceKobo;
+      LS.set("banks", banks);
+      render();
+    });
+  });
 }
 
 // ---- The answer logic (same honest maths as before) ----
@@ -791,8 +880,25 @@ function padiReply(text) {
       top.map(([c, a]) => (CAT_LABELS[c] || c) + " ₦" + naira(a)).join(" · ") + ".";
   }
 
+  // 5b. Which banks, and how much is in one bank.
+  if (hasAny(t, [" which banks ", " how many banks ", " what banks ", " my banks ", " banks do i have ", " banks are connected ", " banks have i connected ", " banks have i got "])) {
+    return "You have " + banks.length + (banks.length === 1 ? " bank" : " banks") + " connected: " +
+      banks.map(b => b.name + " ₦" + naira(b.balanceKobo)).join(", ") +
+      ". That is ₦" + naira(s.balance) + " altogether.";
+  }
+  const bankAsked = banks.find(b => t.includes(" " + b.name.toLowerCase() + " "));
+  if (bankAsked && hasAny(t, [" balance ", " how much ", " money ", " in my ", " have i got ", " left ", " in it ", " there "])) {
+    return "You have <b>₦" + naira(bankAsked.balanceKobo) + "</b> in " + bankAsked.name +
+      ". Across all your banks you have ₦" + naira(s.balance) + " left.";
+  }
+
   // 6. Balance — Padi already knows it, never ask for it.
   if (hasAny(t, [" balance ", " how much do i have ", " how much money do i have ", " how much have i got ", " what is left ", " what's left ", " whats left ", " how much is left ", " in my account ", " money left ", " money do i have ", " what do i have ", " my account balance "])) {
+    if (banks.length > 1) {
+      return "You have <b>₦" + naira(s.balance) + "</b> left across your " + banks.length + " banks — " +
+        banks.map(b => b.name + " ₦" + naira(b.balanceKobo)).join(", ") +
+        ". That is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
+    }
     return "You have <b>₦" + naira(s.balance) + "</b> left in your account. That is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
   }
 
@@ -881,10 +987,7 @@ document.getElementById("suBtn").addEventListener("click", () => {
   account = { name, email, pass };
   LS.set("account", account);
   LS.set("session", true);
-  selectedBank = null;
-  buildBankList();
-  document.getElementById("bankConnectBtn").disabled = true;
-  showStep("stepBank");
+  openBankStep("connect");
 });
 
 document.getElementById("liBtn").addEventListener("click", () => {
@@ -898,30 +1001,41 @@ document.getElementById("liBtn").addEventListener("click", () => {
   }
   err.classList.remove("show");
   LS.set("session", true);
-  if (bank) showApp("today");
-  else { selectedBank = null; buildBankList(); document.getElementById("bankConnectBtn").disabled = true; showStep("stepBank"); }
+  showApp("today");
 });
 
 function buildBankList() {
   const list = document.getElementById("bankList");
   list.innerHTML = "";
   BANKS.forEach(b => {
+    const connected = banks.some(x => x.name === b);
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "bank-row" + (selectedBank === b ? " on" : "");
-    btn.innerHTML = "<span>" + b + "</span><span class='tick'>" + (selectedBank === b ? "✓" : "") + "</span>";
+    const on = selectedBanks.includes(b);
+    btn.className = "bank-row" + (on ? " on" : "");
+    btn.disabled = bankMode === "add" && connected;
+    btn.innerHTML = "<span>" + b + (connected && bankMode === "add" ? " · Connected" : "") + "</span><span class='tick'>" + (on ? "✓" : "") + "</span>";
     btn.addEventListener("click", () => {
-      selectedBank = b;
+      if (bankMode === "add" && connected) return;
+      selectedBanks = on ? selectedBanks.filter(x => x !== b) : [...selectedBanks, b];
       buildBankList();
-      document.getElementById("bankConnectBtn").disabled = false;
+      const cbtn = document.getElementById("bankConnectBtn");
+      cbtn.disabled = selectedBanks.length === 0;
+      cbtn.textContent = bankMode === "add"
+        ? "Add " + selectedBanks.length + (selectedBanks.length === 1 ? " bank" : " banks")
+        : "Connect " + selectedBanks.length + (selectedBanks.length === 1 ? " bank" : " banks");
     });
     list.appendChild(btn);
   });
 }
 document.getElementById("bankConnectBtn").addEventListener("click", () => {
-  if (!selectedBank) return;
-  bank = selectedBank;
-  LS.set("bank", bank);
+  if (!selectedBanks.length) return;
+  if (bankMode === "add") {
+    selectedBanks.forEach(n => { if (!banks.some(x => x.name === n)) banks.push({ name: n, balanceKobo: 0 }); });
+  } else {
+    banks = splitAcrossBanks(selectedBanks, compute().balance);
+  }
+  LS.set("banks", banks);
   showApp("today");
 });
 document.getElementById("bankSkip").addEventListener("click", () => showApp("today"));
@@ -950,7 +1064,8 @@ document.getElementById("actAdd").addEventListener("click", () => {
 document.getElementById("actTxns").addEventListener("click", () => {
   document.getElementById("txnSection").scrollIntoView({ behavior: "smooth", block: "start" });
 });
-document.getElementById("actBank").addEventListener("click", openBankStep);
+document.getElementById("actBank").addEventListener("click", () => openBankStep("add"));
+document.getElementById("bankAddBtn").addEventListener("click", () => openBankStep("add"));
 
 document.querySelectorAll("#catChips .chip").forEach(chip => {
   chip.addEventListener("click", () => {
@@ -976,6 +1091,7 @@ document.getElementById("addBtn").addEventListener("click", () => {
   }
   const iso = today.toISOString().slice(0, 10);
   transactions.push({ date: iso, narration: what, amount: Math.round(amount * 100), type: "debit", category: selectedCat });
+  deductFromBanks(Math.round(amount * 100));
   LS.set("txns", transactions);
   document.getElementById("newWhat").value = "";
   document.getElementById("newAmount").value = "";
