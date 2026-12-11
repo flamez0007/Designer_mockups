@@ -368,6 +368,12 @@
   .goal-contributor span { color: #A9C6F5; }
   input[type="date"] { color-scheme: dark; }
   input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.75); }
+  .survey-q { font-weight: 700; color: #F2F7FF; margin: 22px 0 4px; font-size: 16px; }
+  .diag-head { display: flex; gap: 12px; margin: 16px 0; }
+  .diag-stat { flex: 1; background: #10233F; border: 1px solid #1D3A66; border-radius: 16px; padding: 14px; }
+  .diag-stat small { color: #8EA6CC; display: block; font-size: 12px; margin-bottom: 4px; }
+  .diag-stat b { font-size: 22px; color: #F2F7FF; }
+  .reserve-line { font-size: 14px; color: #FFD9A0; margin-top: 10px; line-height: 1.5; }
   .earn-line { margin-top: 14px; font-size: 14px; color: #8EA6CC; text-align: center; }
   .earn-line button {
     background: none; border: none; color: #5AA9FF; font-size: 14px; font-weight: 700;
@@ -597,33 +603,32 @@
       <p class="switch">New here? <button class="linkbtn" id="liToSignup">Create an account</button></p>
     </div>
 
-    <!-- How do you earn? -->
-    <div id="stepIncome" class="onb-form hidden">
+    <!-- Quick survey -->
+    <div id="stepSurvey" class="onb-form hidden">
       <div class="wordmark">Spend Padi</div>
-      <h2>How do you earn?</h2>
-      <p class="lede">Padi works out your safe daily from how money comes in.</p>
-      <div id="incomeOptions">
-        <button type="button" class="bank-row on" data-mode="salary"><span><b>Monthly salary</b><div class="opt-sub">Your pay lands on the same day each month.</div></span><span class="tick">✓</span></button>
-        <button type="button" class="bank-row" data-mode="irregular"><span><b>Money as it comes in</b><div class="opt-sub">Work, sales, rides — money lands when it lands.</div></span><span class="tick"></span></button>
-        <button type="button" class="bank-row" data-mode="average"><span><b>Average income</b><div class="opt-sub">Padi plans from what you usually make each month.</div></span><span class="tick"></span></button>
-      </div>
-      <div id="averageNote" class="secure-note hidden" style="margin-top:14px">You can switch between the three ways of earning any time. The average way plans from what you usually make each month — your salary plus anything else that comes in. Your balance is the guardrail: Padi will never tell you to spend money you do not have yet.</div>
-      <div id="salaryFields">
-        <div class="field-row">
-          <div class="grow">
-            <label for="inSalary">Salary each month (₦)</label>
-            <input type="number" id="inSalary" value="350000" min="0" step="1000">
-          </div>
-          <div style="width:110px" id="paydayField">
-            <label for="inPayday">Payday (day)</label>
-            <input type="number" id="inPayday" value="25" min="1" max="28">
-          </div>
-        </div>
-      </div>
-      <p class="error" id="incomeError"></p>
-      <p class="lede" id="incomeNote" style="margin-top:14px"></p>
-      <button class="btn" id="incomeBtn">Continue</button>
-      <p class="switch hidden" id="incomeBackWrap"><button class="linkbtn" id="incomeBack">Back to Today</button></p>
+      <h2>A few quick questions</h2>
+      <p class="lede">Tap your answers — they help Padi read your money properly.</p>
+      <div id="surveyQuestions"></div>
+      <button class="btn" id="surveyBtn" disabled>Continue</button>
+    </div>
+
+    <!-- Diagnosis -->
+    <div id="stepDiagnosis" class="onb-form hidden">
+      <div class="wordmark">Spend Padi</div>
+      <h2>Your money, plainly</h2>
+      <p class="lede">Padi read your bank history. Here is where you stand.</p>
+      <div id="diagnosisContent"></div>
+      <button class="btn" id="diagnosisBtn">See my plan</button>
+    </div>
+
+    <!-- Plan -->
+    <div id="stepPlan" class="onb-form hidden">
+      <div class="wordmark">Spend Padi</div>
+      <h2>Your plan</h2>
+      <p class="lede" id="planLede"></p>
+      <div id="planContent"></div>
+      <button class="btn" id="planBtn">Start my plan</button>
+      <p class="switch hidden" id="planBackWrap"><button class="linkbtn" id="planBack">Back to Today</button></p>
     </div>
 
     <!-- Connect your bank -->
@@ -697,6 +702,7 @@
           <p class="meta" id="heroMeta"></p>
         </div>
         <p class="verdict"><b id="verdictTitle"></b> <span id="verdictText"></span></p>
+        <p class="reserve-line hidden" id="reserveLine"></p>
       </section>
       <div id="saveAlertCard" class="card hidden" style="margin-top:14px"></div>
       <div class="actions" id="actionsRow" role="region" aria-roledescription="carousel" aria-label="Quick actions">
@@ -884,8 +890,8 @@
 
 
       <section id="splitSection" class="hidden">
-        <h2>Your salary split</h2>
-        <p class="lede">When your salary lands, Padi sets some aside before you can spend it.</p>
+        <h2>Your income split</h2>
+        <p class="lede">How your average monthly income is divided — saving first, then bills, then spending.</p>
         <div class="card" id="splitCard" style="padding:6px 20px"></div>
       </section>
 
@@ -1146,34 +1152,13 @@ const SEED_SPEND = [
   { date: "2026-12-10", narration: "Supermarket — groceries",       amount: 800000,   type: "debit",  category: "groceries" }
 ];
 
-// Money as it comes in: the last 14 days of a trader/freelancer.
-// Money in ₦171,500, money out ₦65,500, left ₦106,000 — the same total as the salary example.
-const SEED_IRREGULAR = [
-  { date: "2026-11-27", narration: "Market sales — Saturday",       amount: 1800000,  type: "credit", category: "sales" },
-  { date: "2026-11-27", narration: "Shoprite — groceries",          amount: 1200000,  type: "debit",  category: "groceries" },
-  { date: "2026-11-28", narration: "TotalEnergies — fuel",          amount: 800000,   type: "debit",  category: "transport" },
-  { date: "2026-11-29", narration: "Freelance job — logo",          amount: 4500000,  type: "credit", category: "work" },
-  { date: "2026-11-29", narration: "Chicken Republic — food",       amount: 450000,   type: "debit",  category: "food" },
-  { date: "2026-11-30", narration: "MTN — data bundle",             amount: 500000,   type: "debit",  category: "data" },
-  { date: "2026-12-01", narration: "Ride payout — Bolt",            amount: 1250000,  type: "credit", category: "work" },
-  { date: "2026-12-02", narration: "BRT bus — transport",           amount: 250000,   type: "debit",  category: "transport" },
-  { date: "2026-12-03", narration: "Market sales — Tuesday",        amount: 2200000,  type: "credit", category: "sales" },
-  { date: "2026-12-04", narration: "Mile 12 market — foodstuff",    amount: 900000,   type: "debit",  category: "groceries" },
-  { date: "2026-12-05", narration: "Freelance job — flyer",         amount: 3000000,  type: "credit", category: "work" },
-  { date: "2026-12-06", narration: "Food delivery — lunch",         amount: 650000,   type: "debit",  category: "food" },
-  { date: "2026-12-07", narration: "Market sales — Sunday",         amount: 1500000,  type: "credit", category: "sales" },
-  { date: "2026-12-07", narration: "Bolt — transport",              amount: 300000,   type: "debit",  category: "transport" },
-  { date: "2026-12-08", narration: "Transfer to Mum",               amount: 1000000,  type: "debit",  category: "family" },
-  { date: "2026-12-09", narration: "Ride payout — Bolt",            amount: 900000,   type: "credit", category: "work" },
-  { date: "2026-12-09", narration: "Cinema with friends",           amount: 500000,   type: "debit",  category: "fun" },
-  { date: "2026-12-10", narration: "Market sales — today",          amount: 2000000,  type: "credit", category: "sales" }
-];
-
 const CAT_LABELS = {
   food: "Food", transport: "Transport", groceries: "Groceries", data: "Data & airtime",
   bills: "Bills", family: "Family", fun: "Fun", rent: "Rent", salary: "Salary",
   work: "Work", sales: "Sales", gift: "Gift", other: "Other", manual: "Other"
 };
+const MONTHLY_CATS = ["rent", "bills", "data"]; // costs that land once a month
+const SUB_KEYWORDS = ["dstv", "gotv", "netflix", "spotify", "apple music", "showmax", "prime video", "youtube", "icloud", "disney", "hbo", "deezer", "boomplay", "audiomack", "mtn", "glo", "airtel", "spectranet", "smile", "startimes"];
 let selectedCat = "food";
 let selectedInCat = "work";
 let balanceHidden = LS.get("hideBalance", false) === true;
@@ -1193,8 +1178,9 @@ let editingGoalId = null;
 let goalMoveMode = "aside"; // aside | back | finish | delete
 let menuOpen = false;
 let menuPanel = "home";
-let incomeChoice = "salary";
-let incomeMode = "setup";
+let onboardingFlow = false;
+let planMode = "setup"; // setup | change
+let surveyAnswers = {};
 let account = LS.get("account", null);
 
 const fmt = n => Math.round(n).toLocaleString("en-NG");
@@ -1253,26 +1239,29 @@ function lastPaydayDate(day, from) {
   if (d > from) d = new Date(from.getFullYear(), from.getMonth() - 1, day);
   return d;
 }
-function nextPayday(from) {
-  const day = (income && income.payday) || PAYDAY;
-  let d = new Date(from.getFullYear(), from.getMonth(), day);
-  if (d <= from) d = new Date(from.getFullYear(), from.getMonth() + 1, day);
-  return d;
+// ---- Your plan: saving margin + survey answers ----
+// One model for everyone. Existing accounts migrate cleanly: no plan on
+// record means the standard 10% margin, and nobody is forced back through
+// onboarding.
+function loadPlan() {
+  const stored = LS.get("plan", null);
+  const margin = stored && isFinite(Number(stored.marginPct)) ? Number(stored.marginPct) : 10;
+  return {
+    marginPct: Math.min(50, Math.max(0, margin)),
+    survey: stored && stored.survey && typeof stored.survey === "object" ? stored.survey : {},
+    onboarded: !!(stored && stored.onboarded)
+  };
 }
-
-// ---- How you earn: monthly salary, money as it comes in, or average income ----
-function loadIncome() {
-  const stored = LS.get("income", null);
-  if (stored && stored.mode === "irregular") return { mode: "irregular" };
-  if (stored && stored.mode === "average") {
-    return { mode: "average", salaryKobo: stored.salaryKobo || SALARY_KOBO, payday: stored.payday || PAYDAY };
-  }
-  if (stored && stored.mode === "salary") {
-    return { mode: "salary", salaryKobo: stored.salaryKobo || SALARY_KOBO, payday: stored.payday || PAYDAY };
-  }
-  return { mode: "salary", salaryKobo: SALARY_KOBO, payday: PAYDAY };
+let plan = loadPlan();
+function savePlan() { LS.set("plan", plan); }
+// Money moving between your own linked banks, or into a savings pocket for a
+// goal, is not income and not spending. It never counts in AMI or AME.
+function isOwnTransfer(t) {
+  if (["own", "internal", "savings", "transfer-own"].includes(t.category)) return true;
+  const n = String(t.narration || "").toLowerCase();
+  return n.includes("own account") || n.includes("savings pocket") ||
+    /transfer to (my )?(gtbank|kuda|first bank|zenith|access|uba|opay|palmpay|moniepoint)/.test(n);
 }
-let income = loadIncome();
 
 // Six months of history before the current cycle, so the chart and the
 // trend stats have real shape. Each inner list is one salary cycle, oldest
@@ -1419,13 +1408,8 @@ function seedSalaryTxns(salaryKobo, paydayDay) {
     : a.date < b.date ? -1 : 1);
   return txns;
 }
-function seedIrregularTxns() { return SEED_IRREGULAR.map(decorateSeedTxn); }
-function seedForIncome(inc) {
-  return inc.mode === "irregular" ? seedIrregularTxns() : seedSalaryTxns(inc.salaryKobo, inc.payday);
-}
-
 let transactions = LS.get("txns", null);
-if (!transactions || !transactions.length) { transactions = seedForIncome(income); LS.set("txns", transactions); }
+if (!transactions || !transactions.length) { transactions = seedSalaryTxns(SALARY_KOBO, PAYDAY); LS.set("txns", transactions); }
 let chat = LS.get("chat", []);
 
 
@@ -1544,115 +1528,97 @@ function spareReachText(remainingKobo, spareMonthly) {
   return "At that spare, it takes about " + years + (years === 1 ? " year" : " years") +
     (rest ? " " + rest + (rest === 1 ? " month" : " months") : "") + ".";
 }
+// What the daily pace would be if the free balance changed (goal set-aside
+// previews): same guardrail, new balance side.
 function dailySafeForSpendable(spendableKobo, s) {
-  let safe;
-  if (s.mode === "average") safe = Math.min(s.avgDailyIn, spendableKobo / Math.max(1, s.daysLeftInMonth));
-  else if (s.mode === "irregular") safe = (spendableKobo + s.expectedWeekIn) / 7;
-  else safe = spendableKobo / Math.max(1, s.daysLeft);
-  return Math.max(0, safe);
+  const balancePace = Math.max(0, spendableKobo - s.reserveTotal) / Math.max(1, s.daysLeftInMonth);
+  return Math.max(0, Math.round(Math.min(s.amsPace, balancePace) / 100) * 100);
 }
 function safeLensAmountKobo(s, lens) {
   const use = lens || safeLens;
-  if (use === "week") return Math.max(0, s.dailySafe * 7);
-  if (use === "month") return Math.max(0, Math.min(s.dailySafe * 30, s.spendable));
-  return Math.max(0, s.dailySafe);
+  if (use === "month") return Math.max(0, s.monthLens);
+  if (use === "week") return Math.max(0, Math.min(s.dailySafe * 7, s.monthLens));
+  return Math.max(0, Math.min(s.dailySafe, s.monthLens));
 }
 function nearestGoal() {
   const list = activeGoals().slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt);
   return list[0] || null;
 }
 
-function cycleStart() {
-  const salaries = transactions.filter(t => t.type === "credit" && t.category === "salary");
-  if (!salaries.length) return new Date(2026, 10, 25);
-  salaries.sort((a, b) => a.date < b.date ? -1 : 1);
-  return new Date(salaries[salaries.length - 1].date + "T00:00:00");
+// ---- The monthly-average engine (one model for everyone) ----
+// AMI = average monthly income from the history across all linked banks.
+// AME = average monthly expenses. AMS = the monthly spend target: AMI minus
+// the saving margin the user chose (10% standard). If AME is above AMI, the
+// target is just below AMI — break even first, saving after.
+// Daily pace = whichever is lower: remaining AMS spread to month end, or
+// money actually in hand (minus goal set-aside, minus reserved known bills)
+// spread to month end. A balance spike never raises the pace above the AMS
+// pace; a thin balance tightens it. Salary landing is not a starting gun.
+function monthStart() { return new Date(today.getFullYear(), today.getMonth(), 1); }
+function daysLeftInMonth() {
+  return Math.max(1, new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1);
 }
-
-// The honest maths, for all three ways of earning.
-// Salary: safe daily = money left ÷ days to payday.
-// Money as it comes in: no fixed payday. Safe daily = (money left + what usually
-// comes in over a week) ÷ 7, worked out from the real log — the last 14 days of
-// money in, averaged per day. Nothing is invented.
-// Average income: safe daily from the 6-month average monthly income, with the
-// money actually in hand as a guardrail — so a big average can never tell you
-// to spend money you do not have yet.
+// Known recurring bills due before month end and not yet paid are reserved
+// inside the balance side only — rent is already inside the AME average, so
+// reserving it on the AMS side too would double-count.
+function reservedBills() {
+  const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+  const out = [];
+  findRecurring().monthly.forEach(r => {
+    if (r.type !== "debit" || !["rent", "bills", "data"].includes(r.category)) return;
+    const last = new Date(r.lastDate + "T00:00:00");
+    const due = new Date(last.getFullYear(), last.getMonth() + 1, last.getDate());
+    if (due > today && due <= end) {
+      out.push({ name: capName(r.name), amountKobo: r.amount, due });
+    }
+  });
+  return out.sort((a, b) => a.due - b.due);
+}
 function compute() {
   let balance = 0;
   transactions.forEach(t => { balance += (t.type === "credit" ? t.amount : -t.amount); });
   const keptForGoals = goalsTotalKobo();
   const spendable = balance - keptForGoals;
-  if (income.mode === "average") {
-    const est = monthlyEstimates();
-    const avgDailyIn = est.avgMonthlyIn / 30 * 100; // kobo
-    const daysLeftInMonth = Math.max(1, new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1);
-    const guardrail = spendable / daysLeftInMonth;
-    const start = cycleStart();
-    const spentDays = Math.max(1, daysBetween(start, today) + 1);
-    let spent = 0, nonRent = 0;
-    transactions.forEach(t => {
-      if (t.type !== "debit") return;
-      const d = new Date(t.date + "T00:00:00");
-      if (d < start) return;
-      spent += t.amount; if (t.category !== "rent") nonRent += t.amount;
-    });
-    return {
-      mode: "average", balance, spendable, goalsTotal: keptForGoals, spent, spentDays,
-      dailySafe: Math.max(0, Math.min(avgDailyIn, guardrail)),
-      dailyActual: nonRent / spentDays,
-      horizonDays: daysLeftInMonth, inflow: est.totalInKobo, avgDailyIn, expectedWeekIn: 0, winStart: start,
-      avgMonthlyIn: est.avgMonthlyIn, avgMonthlyOut: est.avgMonthlyOut, daysCovered: est.daysCovered,
-      guardrail, daysLeftInMonth
-    };
-  }
-  if (income.mode === "irregular") {
-    const winStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 13);
-    let inflow = 0, spent = 0, nonRent = 0;
-    transactions.forEach(t => {
-      const d = new Date(t.date + "T00:00:00");
-      if (d < winStart) return;
-      if (t.type === "credit") inflow += t.amount;
-      else { spent += t.amount; if (t.category !== "rent") nonRent += t.amount; }
-    });
-    const firstDate = transactions.length
-      ? new Date(Math.min.apply(null, transactions.map(t => new Date(t.date + "T00:00:00").getTime())))
-      : today;
-    const coveredDays = Math.max(1, Math.min(14, daysBetween(firstDate, today) + 1));
-    const avgDailyIn = inflow / coveredDays;
-    const expectedWeekIn = avgDailyIn * 7;
-    return {
-      mode: "irregular", balance, spendable, goalsTotal: keptForGoals, spent, spentDays: coveredDays,
-      dailySafe: Math.max(0, (spendable + expectedWeekIn) / 7),
-      dailyActual: nonRent / coveredDays,
-      horizonDays: 7, inflow, avgDailyIn, expectedWeekIn, winStart
-    };
-  }
-  const start = cycleStart();
-  const spentDays = Math.max(1, daysBetween(start, today) + 1);
-  const payday = nextPayday(today);
-  const daysLeft = Math.max(1, daysBetween(today, payday));
-  let spent = 0, nonRent = 0;
+  const est = monthlyEstimates();
+  const amiKobo = Math.round(est.avgMonthlyIn * 100);
+  const ameKobo = Math.round(est.avgMonthlyOut * 100);
+  const breakEven = ameKobo > amiKobo && amiKobo > 0;
+  const amsKobo = amiKobo <= 0 ? 0
+    : breakEven ? Math.round(amiKobo * 0.99)
+    : Math.round(amiKobo * (1 - plan.marginPct / 100));
+  const start = monthStart();
+  let spent = 0, nonRent = 0, inflow = 0;
   transactions.forEach(t => {
-    if (t.type !== "debit") return;
+    if (isOwnTransfer(t)) return;
     const d = new Date(t.date + "T00:00:00");
-    if (d < start) return;
-    spent += t.amount; if (t.category !== "rent") nonRent += t.amount;
+    if (d < start || d > today) return;
+    if (t.type === "credit") inflow += t.amount;
+    else { spent += t.amount; if (t.category !== "rent") nonRent += t.amount; }
   });
+  const remainingAMS = Math.max(0, amsKobo - spent);
+  const daysLeft = daysLeftInMonth();
+  const reserves = reservedBills();
+  const reserveTotal = reserves.reduce((a, r) => a + r.amountKobo, 0);
+  const freeAfterReserve = spendable - reserveTotal;
+  const amsPace = remainingAMS / daysLeft;
+  const balancePace = Math.max(0, freeAfterReserve) / daysLeft;
+  const dailySafe = Math.max(0, Math.round(Math.min(amsPace, balancePace) / 100) * 100);
+  const monthLens = Math.max(0, Math.min(remainingAMS, freeAfterReserve));
   return {
-    mode: "salary", balance, spendable, goalsTotal: keptForGoals, spent, daysLeft, payday, spentDays,
-    dailySafe: Math.max(0, spendable / daysLeft),
-    dailyActual: nonRent / spentDays,
-    horizonDays: daysLeft, inflow: 0, avgDailyIn: 0, expectedWeekIn: 0, winStart: start
+    balance, spendable, goalsTotal: keptForGoals, spent, inflow,
+    dailySafe, dailyActual: nonRent / Math.max(1, today.getDate()),
+    horizonDays: daysLeft, daysLeftInMonth: daysLeft, winStart: start,
+    amiKobo, ameKobo, amsKobo, remainingAMS, amsPace, balancePace,
+    reserves, reserveTotal, freeAfterReserve, monthLens, breakEven,
+    marginPct: plan.marginPct,
+    avgMonthlyIn: est.avgMonthlyIn, avgMonthlyOut: est.avgMonthlyOut,
+    daysCovered: est.daysCovered
   };
 }
-function windowLabel(s) {
-  if (s.mode === "irregular") return "in the last 14 days";
-  const st = s.winStart;
-  return "since " + st.getDate() + " " + monthNames[st.getMonth()];
-}
+function windowLabel(s) { return "this month"; }
 function windowTxns() {
   const s = compute();
-  return transactions.filter(t => new Date(t.date + "T00:00:00") >= s.winStart);
+  return transactions.filter(t => !isOwnTransfer(t) && new Date(t.date + "T00:00:00") >= s.winStart);
 }
 
 // ---- Banks: more than one, one combined balance ----
@@ -1721,7 +1687,7 @@ const EYE_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" str
 
 // ---- Views ----
 function showStep(id) {
-  ["stepWelcome", "stepSignup", "stepLogin", "stepIncome", "stepBank"].forEach(s =>
+  ["stepWelcome", "stepSignup", "stepLogin", "stepSurvey", "stepBank", "stepDiagnosis", "stepPlan"].forEach(s =>
     document.getElementById(s).classList.toggle("hidden", s !== id));
 }
 function showOnboarding(step) {
@@ -1758,7 +1724,9 @@ function openBankStep(mode) {
   document.getElementById("bankStepTitle").textContent = bankMode === "add" ? "Add a bank" : "Connect your banks";
   document.getElementById("bankStepLede").textContent = bankMode === "add"
     ? "Pick a bank to add. New banks start empty."
-    : "Pick one or more — your money is added together.";
+    : plan.survey.accounts === "3+"
+      ? "You use 3 or more accounts — link them all. Padi's numbers are only true if it can see every bank."
+      : "Connect all the banks you use — Padi's numbers are only true if it can see every one.";
   document.getElementById("bankBackWrap").classList.toggle("hidden", bankMode !== "add");
   buildBankList();
   const btn = document.getElementById("bankConnectBtn");
@@ -1766,35 +1734,157 @@ function openBankStep(mode) {
   btn.textContent = bankMode === "add" ? "Add bank" : "Connect " + selectedBanks.length + (selectedBanks.length === 1 ? " bank" : " banks");
   showOnboarding("stepBank");
 }
-function renderIncomeOptions() {
-  document.querySelectorAll("#incomeOptions .bank-row").forEach(row => {
-    const on = row.dataset.mode === incomeChoice;
-    row.classList.toggle("on", on);
-    row.querySelector(".tick").textContent = on ? "✓" : "";
+// ---- Onboarding: survey -> connect banks -> diagnosis -> plan ----
+const SURVEY = [
+  { key: "income", q: "How does money come to you?",
+    options: [["salary", "Salary"], ["business", "Business or trading"], ["gigs", "Gigs and freelance"], ["mix", "A mix"]] },
+  { key: "goal", q: "What are you working towards?",
+    options: [["rent", "Rent"], ["school", "School fees"], ["car", "A car"], ["business", "My business"], ["steady", "Just stop running dry"]] },
+  { key: "headache", q: "Biggest money headache?",
+    options: [["finishes", "Money finishes before month end"], ["where", "I don't know where it goes"], ["bills", "Bills surprise me"], ["save", "I can't seem to save"]] },
+  { key: "accounts", q: "How many bank accounts do you use?",
+    options: [["1", "1"], ["2", "2"], ["3+", "3+"]] },
+  { key: "cash", q: "Do you spend cash often?",
+    options: [["lot", "A lot"], ["sometimes", "Sometimes"], ["hardly", "Hardly ever"]] }
+];
+function openSurveyStep(keepAnswers) {
+  if (!keepAnswers) surveyAnswers = Object.assign({}, plan.survey);
+  const wrap = document.getElementById("surveyQuestions");
+  wrap.innerHTML = SURVEY.map(item =>
+    '<p class="survey-q">' + item.q + '</p>' +
+    item.options.map(([value, label]) =>
+      '<button type="button" class="bank-row' + (surveyAnswers[item.key] === value ? " on" : "") +
+      '" data-survey-q="' + item.key + '" data-survey-v="' + value + '"><span>' + label +
+      '</span><span class="tick">' + (surveyAnswers[item.key] === value ? "✓" : "") + '</span></button>').join("")
+  ).join("");
+  wrap.querySelectorAll("[data-survey-q]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      surveyAnswers[btn.dataset.surveyQ] = btn.dataset.surveyV;
+      openSurveyStep(true);
+    });
   });
-  document.getElementById("salaryFields").style.display = (incomeChoice === "salary" || incomeChoice === "average") ? "block" : "none";
-  document.getElementById("paydayField").style.display = incomeChoice === "average" ? "none" : "block";
-  document.getElementById("averageNote").classList.toggle("hidden", incomeChoice !== "average");
-  document.querySelector('label[for="inSalary"]').textContent = incomeChoice === "average" ? "What you usually make each month (₦)" : "Salary each month (₦)";
-  document.getElementById("inSalary").value = (income && income.salaryKobo ? income.salaryKobo / 100 : SALARY_KOBO / 100);
-  document.getElementById("inPayday").value = (income && income.payday) || PAYDAY;
+  document.getElementById("surveyBtn").disabled =
+    !SURVEY.every(item => surveyAnswers[item.key]);
+  showOnboarding("stepSurvey");
 }
-function openIncomeStep(mode) {
-  incomeMode = mode || "setup";
-  incomeChoice = (income && income.mode) || "salary";
-  renderIncomeOptions();
-  document.getElementById("incomeNote").textContent = incomeMode === "change"
-    ? "Switching starts your numbers fresh for this way of earning."
-    : "";
-  document.getElementById("incomeBackWrap").classList.toggle("hidden", incomeMode !== "change");
-  showOnboarding("stepIncome");
+function diagnosisHtml() {
+  const s = compute();
+  const est = monthlyEstimates();
+  const ami = s.amiKobo / 100, ame = s.ameKobo / 100;
+  const gap = ami - ame;
+  const byCat = {};
+  window6().forEach(t => {
+    if (t.type !== "debit" || isOwnTransfer(t)) return;
+    byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+  });
+  const topCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const subs = findSubscriptions();
+  const subsMonthly = subs.monthly.reduce((a, x) => a + x.amount, 0) / 100;
+  const rec = findRecurring();
+  const moneyIn = rec.monthly.filter(r => r.type === "credit")
+    .sort((a, b) => b.amount - a.amount)[0];
+  const bigBills = rec.monthly.filter(r => r.type === "debit" && ["rent", "bills", "data"].includes(r.category))
+    .sort((a, b) => b.amount - a.amount);
+  const runwayDays = ame > 0 ? Math.max(0, s.freeAfterReserve) / 100 / (ame / 30) : 0;
+  let html = '<div class="diag-head">' +
+    '<div class="diag-stat"><small>Average money in (AMI)</small><b>₦' + fmt(ami) + '</b><small>a month</small></div>' +
+    '<div class="diag-stat"><small>Average money out (AME)</small><b>₦' + fmt(ame) + '</b><small>a month</small></div></div>';
+  html += '<p class="an-obs"><b>Padi\'s take:</b> ' + (gap >= 0
+    ? "You live below what comes in — about ₦" + fmt(gap) + " a month ahead. The plan keeps it that way and turns the gap into saving."
+    : "You spend about ₦" + fmt(-gap) + " a month more than comes in. First goal: land just below your income — even breaking even is a win. Saving comes after.") + '</p>';
+  if (topCats.length) {
+    html += '<p class="an-h">Where it goes</p>' + topCats.map(([c, a]) =>
+      '<div class="an-row"><div><div class="an-what">' + (CAT_LABELS[c] || c) + '</div>' +
+      '<div class="an-sub">about ₦' + fmt(a / 100 / Math.max(1, est.daysCovered) * 30) + ' a month</div></div></div>').join("");
+  }
+  if (subs.monthly.length) {
+    html += '<p class="an-h">Subscriptions leaking</p><p class="lede">' +
+      subs.monthly.map(x => escapeHtml(capName(x.name)) + " ₦" + naira(x.amount)).join(" · ") +
+      ' — about ₦' + fmt(subsMonthly) + ' a month, ₦' + fmt(subsMonthly * 12) + ' a year.</p>';
+  }
+  html += '<p class="an-h">Your rhythm</p><p class="lede">' +
+    (moneyIn ? "Money lands around the " + ordinal(new Date(moneyIn.lastDate + "T00:00:00").getDate()) + " each month. " : "Money comes in through the month. ") +
+    (bigBills.length ? "Big bills: " + bigBills.map(r =>
+      escapeHtml(capName(r.name)) + " ₦" + naira(r.amount) + " around the " +
+      ordinal(new Date(r.lastDate + "T00:00:00").getDate())).join(" · ") + "." : "") + '</p>';
+  html += '<p class="an-h">Runway</p><p class="lede">At your usual pace, the money in hand lasts about ' +
+    Math.round(runwayDays) + ' days.</p>';
+  if (plan.survey.cash === "lot") {
+    html += '<p class="an-obs">One honest note: you spend cash a lot, and cash is not in these numbers. The diagnosis covers your banks — log cash spends and Padi gets truer.</p>';
+  }
+  return html;
+}
+function openDiagnosisStep() {
+  document.getElementById("diagnosisContent").innerHTML = diagnosisHtml();
+  showOnboarding("stepDiagnosis");
+}
+let planMarginChoice = null;
+let planGoalChoice = true;
+function proposedGoal() {
+  const est = monthlyEstimates();
+  const map = {
+    rent: { name: "House rent", target: Math.max(120000, Math.round(est.rentMonthly) || 120000) },
+    school: { name: "School fees", target: 200000 },
+    car: { name: "Car", target: 1000000 },
+    business: { name: "My business", target: 300000 },
+    steady: { name: "Emergency cushion", target: 100000 }
+  };
+  return map[plan.survey.goal] || map.steady;
+}
+function renderPlanStep() {
+  const s = compute();
+  const ami = s.amiKobo / 100, ame = s.ameKobo / 100;
+  if (planMarginChoice === null) planMarginChoice = s.breakEven ? 0 : plan.marginPct;
+  const ams = s.breakEven ? ami * 0.99 : ami * (1 - planMarginChoice / 100);
+  const cutMonth = ame - ams;
+  document.getElementById("planLede").textContent = s.breakEven
+    ? "Your expenses run above your income, so the first plan is simple: land just below what comes in."
+    : "Choose how much to save. Padi sets your monthly spend target below your income by that much.";
+  let html = '<div class="diag-head">' +
+    '<div class="diag-stat"><small>Average money in</small><b>₦' + fmt(ami) + '</b><small>a month</small></div>' +
+    '<div class="diag-stat"><small>Spend target (AMS)</small><b>₦' + fmt(ams) + '</b><small>a month</small></div></div>';
+  if (!s.breakEven) {
+    html += '<p class="survey-q">Save how much of what comes in?</p><div class="chips">' +
+      [0, 5, 10, 15, 20].map(pct =>
+        '<button type="button" class="chip' + (planMarginChoice === pct ? " on" : "") +
+        '" data-margin="' + pct + '">' + pct + '%</button>').join("") + '</div>';
+  }
+  html += '<p class="an-obs">' + (cutMonth > 0
+    ? "That means spending about ₦" + fmt(cutMonth / 30) + " less a day than you usually do — ₦" +
+      fmt(cutMonth / 30 * 7) + " a week, ₦" + fmt(cutMonth) + " across the month. You judge how to spread it: more one day, less another, land the month."
+    : "That target is within what you usually spend — no strain to start.") + '</p>';
+  const g = proposedGoal();
+  const already = activeGoals().some(x => x.name.toLowerCase() === g.name.toLowerCase());
+  if (!already && planMode === "setup") {
+    html += '<p class="survey-q">Your first goal</p>' +
+      '<button type="button" class="bank-row' + (planGoalChoice ? " on" : "") + '" id="planGoalToggle">' +
+      '<span><b>' + escapeHtml(g.name) + '</b><div class="opt-sub">Target ₦' + fmt(g.target) +
+      ' — Padi tracks it from your savings transfers.</div></span>' +
+      '<span class="tick">' + (planGoalChoice ? "✓" : "") + '</span></button>' +
+      '<p class="lede">Tap to skip it. You can add goals any time.</p>';
+  }
+  document.getElementById("planContent").innerHTML = html;
+  document.querySelectorAll("[data-margin]").forEach(btn => {
+    btn.addEventListener("click", () => { planMarginChoice = Number(btn.dataset.margin); renderPlanStep(); });
+  });
+  const toggle = document.getElementById("planGoalToggle");
+  if (toggle) toggle.addEventListener("click", () => { planGoalChoice = !planGoalChoice; renderPlanStep(); });
+  document.getElementById("planBtn").textContent = planMode === "change" ? "Save my plan" : "Start my plan";
+  document.getElementById("planBackWrap").classList.toggle("hidden", planMode !== "change");
+}
+function openPlanStep(mode) {
+  planMode = mode || "setup";
+  planMarginChoice = null;
+  planGoalChoice = true;
+  renderPlanStep();
+  showOnboarding("stepPlan");
+}
+function planLabel() {
+  const s = compute();
+  return s.breakEven ? "Break-even first" : "Save " + plan.marginPct + "%";
 }
 
 // ---- Slide-in menu ----
-function earnLabel() {
-  return income.mode === "salary" ? "Monthly salary"
-    : income.mode === "average" ? "Average income" : "Money as it comes in";
-}
 function renderMenu() {
   const name = account && account.name ? account.name : firstName();
   const email = account && account.email ? account.email : "Not recorded";
@@ -1814,7 +1904,7 @@ function renderMenu() {
     '<p class="drawer-note hidden" id="profileSavedNote">Saved.</p>' +
     '<div style="margin-top:22px">' +
       '<div class="drawer-detail"><span>Email</span><b>' + escapeHtml(email) + '</b></div>' +
-      '<div class="drawer-detail"><span>How money comes in</span><b>' + earnLabel() + '</b></div>' +
+      '<div class="drawer-detail"><span>Your plan</span><b>' + planLabel() + '</b></div>' +
       '<div class="drawer-detail"><span>Connected banks</span><b>' + (banks.length ? banks.map(b => escapeHtml(b.name)).join(", ") : "None yet") + '</b></div>' +
     '</div>';
 
@@ -1825,11 +1915,11 @@ function renderMenu() {
     : '<p class="lede">No bank connected yet.</p>';
   document.getElementById("accountPanelContent").innerHTML =
     '<div>' + bankRows +
-      '<div class="drawer-detail"><span>How money comes in</span><b>' + earnLabel() + '</b></div>' +
+      '<div class="drawer-detail"><span>Your plan</span><b>' + planLabel() + '</b></div>' +
     '</div>' +
     '<button class="btn ghost" type="button" data-menu-action="manage-banks">Manage banks</button>' +
     '<button class="btn ghost" type="button" data-menu-action="add-bank" style="margin-top:10px">Add a bank</button>' +
-    '<button class="btn ghost" type="button" data-menu-action="change-earn" style="margin-top:10px">Change how I earn</button>';
+    '<button class="btn ghost" type="button" data-menu-action="change-plan" style="margin-top:10px">Change my plan</button>';
 
   const chartOptions = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["year", "Year"]]
     .map(([value, label]) => '<option value="' + value + '"' + (chartPeriod === value ? " selected" : "") + '>' + label + '</option>').join("");
@@ -2544,28 +2634,28 @@ function render() {
     c.classList.toggle("on", c.dataset.lens === safeLens));
   const meta = document.getElementById("heroMeta");
   const lensWord = safeLens === "day" ? "a day" : safeLens === "week" ? "this week" : "this month";
-  let metaText;
-  if (s.mode === "salary") {
-    const paydayLabel = s.payday.getDate() + " " + monthNames[s.payday.getMonth()];
-    if (safeLens === "day") metaText = "a day · " + s.daysLeft + " days till payday · " + paydayLabel;
-    else if (safeLens === "week") metaText = "this week · " + (safeLensAmountKobo(s, "week") <= Math.max(0, s.spendable) ? "payday stays fine" : "more than is free before payday") + " · " + paydayLabel;
-    else metaText = safeLensAmountKobo(s, "month") >= Math.max(0, s.spendable) && s.dailySafe * 30 > s.spendable
-      ? "till payday · " + paydayLabel + " · all your free money"
-      : "this month · payday stays fine · " + paydayLabel;
-  } else if (s.mode === "average") {
-    metaText = lensWord + " · planned from what you usually make · " + s.daysCovered + " days of history";
-  } else {
-    metaText = lensWord + " · based on what has come in lately";
-  }
+  let metaText = lensWord + " · " + s.daysLeftInMonth + " days left in " +
+    monthNamesFull[today.getMonth()] + " · target ₦" +
+    (balanceHidden ? "••••••" : fmt(s.remainingAMS / 100)) + " left";
   if (s.goalsTotal > 0) {
     metaText += " · " + (balanceHidden ? "••••••" : "₦" + naira(s.goalsTotal)) + " kept for goals";
   }
   meta.textContent = metaText;
+  const reserveLine = document.getElementById("reserveLine");
+  if (s.reserves.length) {
+    reserveLine.textContent = s.reserves.map(r =>
+      "₦" + (balanceHidden ? "••••••" : naira(r.amountKobo)) + " of your balance is set aside for " +
+      r.name + " on " + r.due.getDate() + " " + monthNames[r.due.getMonth()] + ".").join(" ");
+    reserveLine.classList.remove("hidden");
+  } else {
+    reserveLine.textContent = "";
+    reserveLine.classList.add("hidden");
+  }
 
   const earn = document.getElementById("earnLine");
-  earn.innerHTML = "How I earn: " + (s.mode === "salary" ? "Monthly salary" : s.mode === "average" ? "Average income" : "Money as it comes in") +
-    ' · <button type="button" id="earnChange">Change</button>';
-  document.getElementById("earnChange").addEventListener("click", () => openIncomeStep("change"));
+  earn.innerHTML = "Your plan: " + planLabel() +
+    ' · <button type="button" id="planChange">Change</button>';
+  document.getElementById("planChange").addEventListener("click", () => openPlanStep("change"));
 
   const answerLine = document.getElementById("answerLine");
   const title = document.getElementById("verdictTitle");
@@ -2751,33 +2841,35 @@ function renderSaveAlert() {
   card.classList.remove("hidden");
 }
 
-// ---- Payday auto-split ----
-// In salary mode, when the salary lands, rent, bills and the savings target
-// are set aside first — what is left is what you can spend. The numbers come
-// from your real history: rent and bills from what repeats every month, the
-// savings target is 10% of the salary.
+// ---- Income split ----
+// How the average monthly income divides: saving first (the margin the user
+// chose), then the bills that repeat every month, then what is left to
+// spend inside the monthly target.
 function splitHtml() {
   const A = v => balanceHidden ? "••••••" : "₦" + fmt(v);
+  const s = compute();
   const est = monthlyEstimates();
-  const salary = income.salaryKobo ? income.salaryKobo / 100 : 0;
-  if (!salary) return "";
+  const ami = s.amiKobo / 100, ams = s.amsKobo / 100;
+  if (!ami) return "";
+  const save = ami - ams;
   const rent = est.rentMonthly;
   const bills = est.billsMonthly;
-  const save = Math.round(salary * 0.10);
-  const left = salary - rent - bills - save;
-  const payday = nextPayday(today);
-  let html = "<h2 style=\"font-size:18px\">When your salary lands</h2>" +
-    "<p class=\"lede\" style=\"margin-bottom:4px\">" + A(salary) + " on " + payday.getDate() + " " + monthNames[payday.getMonth()] + " — set aside first, spend what is left.</p>";
+  const left = ams - rent - bills;
+  let html = "<h2 style=\"font-size:18px\">Your average month</h2>" +
+    "<p class=\"lede\" style=\"margin-bottom:4px\">About " + A(ami) + " comes in. Your spend target is " + A(ams) + " — saving first, then bills, then spending.</p>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Savings</div><div class=\"an-sub\">" +
+    (s.breakEven ? "Break-even first — saving starts once spending is under income" : plan.marginPct + "% of what comes in") +
+    "</div></div><div class=\"an-amt\">" + A(save) + "</div></div>";
   html += "<div class=\"an-row\"><div><div class=\"an-what\">Rent</div><div class=\"an-sub\">From what repeats every month</div></div><div class=\"an-amt\">" + A(rent) + "</div></div>";
   html += "<div class=\"an-row\"><div><div class=\"an-what\">Bills</div><div class=\"an-sub\">From what repeats every month</div></div><div class=\"an-amt\">" + A(bills) + "</div></div>";
-  html += "<div class=\"an-row\"><div><div class=\"an-what\">Savings</div><div class=\"an-sub\">10% of your salary</div></div><div class=\"an-amt\">" + A(save) + "</div></div>";
-  html += "<div class=\"an-row\"><div><div class=\"an-what\">Left to spend</div><div class=\"an-sub\">Safe to spend until the next payday</div></div><div class=\"an-amt\">" + A(left) + "</div></div>";
-  html += "<p class=\"an-obs\"><b>Padi's take:</b> " + (left >= 0 ? "Once rent, bills and savings are set aside, " + A(left) + " is yours to spend — about " + A(left / 30) + " a day." : "Rent, bills and savings add up to more than your salary. Something has to give — start with the savings target.") + "</p>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Left to spend</div><div class=\"an-sub\">Inside this month's target</div></div><div class=\"an-amt\">" + A(left) + "</div></div>";
+  html += "<p class=\"an-obs\"><b>Padi's take:</b> " + (left >= 0
+    ? "Once saving, rent and bills are covered, " + A(left) + " is yours for everything else this month."
+    : "Rent and bills alone pass your target. Something has to give — start with the bills you can change.") + "</p>";
   return html;
 }
 function renderSplit() {
   const sec = document.getElementById("splitSection");
-  if (income.mode !== "salary") { sec.classList.add("hidden"); return; }
   sec.classList.remove("hidden");
   document.getElementById("splitCard").innerHTML = splitHtml();
 }
@@ -2810,6 +2902,7 @@ function renderMyBanks(s) {
 }
 
 // ---- The plain-words verdict, shared by the Today card and the chat ----
+// Actual pace against the safe pace. Lean wording, no period promises.
 function verdictFor(s, hideNums) {
   const N = v => hideNums ? "•••" : "₦" + naira(v);
   if (s.spendable <= 0 && s.goalsTotal > 0) {
@@ -2819,89 +2912,84 @@ function verdictFor(s, hideNums) {
     };
   }
   if (s.balance <= 0) {
-    if (s.mode !== "salary") {
-      return {
-        title: "You are out of money for now.",
-        text: "There is nothing left to spend. As money comes in, Padi will work out a new safe daily."
-      };
-    }
     return {
-      title: "You are out of money until payday.",
-      text: "There is nothing left to spend. Payday is " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + " — hold on till then."
+      title: "You are out of money for now.",
+      text: "There is nothing left to spend. As money comes in, Padi will work out a new pace."
+    };
+  }
+  if (s.remainingAMS <= 0) {
+    return {
+      title: "You have reached this month's target.",
+      text: "You have spent " + N(s.spent) + " against a target of " + N(s.amsKobo) + ". Anything more comes out of next month's head start."
     };
   }
   const ratio = s.dailySafe / Math.max(1, s.dailyActual);
   if (ratio >= 1.2) {
     return {
       title: "",
-      text: "You have been spending about " + N(s.dailyActual) + " a day — under your safe number of " + N(s.dailySafe) + "."
+      text: "You have been spending about " + N(s.dailyActual) + " a day — under your pace of " + N(s.dailySafe) + "."
     };
   }
   if (ratio >= 0.8) {
     return {
       title: "You will make it — but slow down a little.",
-      text: "You have been spending about " + N(s.dailyActual) + " a day, and your safe number is " + N(s.dailySafe) + "."
+      text: "You have been spending about " + N(s.dailyActual) + " a day, and your pace is " + N(s.dailySafe) + "."
     };
   }
-  if (s.mode !== "salary") {
-    const daysOfMoney = Math.max(0, s.spendable) / Math.max(1, s.dailyActual);
-    return {
-      title: "Slow down — at this pace your money runs out in about " + Math.max(1, Math.round(daysOfMoney)) + " days.",
-      text: "You spend about " + N(s.dailyActual) + " a day, and your safe number is " + N(s.dailySafe) + " a day."
-    };
-  }
-  const daysOfMoney = Math.max(0, s.spendable) / Math.max(1, s.dailyActual);
-  const runOut = new Date(today.getTime() + daysOfMoney * 86400000);
+  const daysOfMoney = Math.max(0, s.freeAfterReserve) / Math.max(1, s.dailyActual);
   return {
-    title: "Slow down — you will run out around " + runOut.getDate() + " " + monthNames[runOut.getMonth()] + ".",
-    text: "At " + N(s.dailyActual) + " a day, this money finishes before payday. Your safe number is " + N(s.dailySafe) + " a day."
+    title: "Slow down — at this pace your money runs out in about " + Math.max(1, Math.round(daysOfMoney)) + " days.",
+    text: "You spend about " + N(s.dailyActual) + " a day, and your pace is " + N(s.dailySafe) + " a day."
   };
 }
 
-// ---- The answer logic (same honest maths as before) ----
-// You can spend the amount if, after it, you still have at least ₦3,000 a day
-// for food and transport over the horizon — until payday for a salary, or this
-// week when money comes in as it comes. That is the whole test.
-// analyseSpend returns the structured answer; the chat and the pre-spend check
-// both use it, so they can never disagree.
+// ---- The answer logic ----
+// A spend fits only if, after it, at least ₦3,000 a day remains for food
+// and transport to month end, AND it fits inside the remaining monthly
+// target. The pace is a guide, not a prison — spending more today tightens
+// the pace for the rest of the month, and Padi says so plainly.
 function analyseSpend(amountNaira) {
   const s = compute();
   const amountKobo = Math.round(amountNaira * 100);
-  const expectedIn = s.mode === "irregular" ? s.expectedWeekIn : 0;
-  const mustKeep = FLOOR_PER_DAY * s.horizonDays;
-  const maxAffordable = (s.spendable + expectedIn - mustKeep) / 100; // naira
-  const safeAfter = Math.max(0, (s.spendable + expectedIn - amountKobo) / s.horizonDays / 100);
-  const waitLine = s.mode === "salary"
-    ? "Wait till payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", or send a smaller amount."
-    : s.mode === "average"
-      ? "Wait till the end of the month, or send a smaller amount."
-      : "Wait for money to come in, or send a smaller amount.";
-  if (amountKobo <= s.spendable + expectedIn - mustKeep) {
-    const leftPerDay = (s.spendable + expectedIn - amountKobo) / s.horizonDays / 100;
-    const tail = s.mode === "salary" ? " a day until payday. Go ahead." : s.mode === "average" ? " a day this month. Go ahead." : " a day this week. Go ahead.";
+  const mustKeep = FLOOR_PER_DAY * s.daysLeftInMonth;
+  const maxByBalance = s.freeAfterReserve - mustKeep;
+  const maxAffordable = Math.max(0, Math.min(maxByBalance, s.remainingAMS)) / 100;
+  const safeAfter = Math.max(0, Math.min(
+    (s.remainingAMS - amountKobo) / s.daysLeftInMonth,
+    (s.freeAfterReserve - amountKobo) / s.daysLeftInMonth) / 100);
+  if (amountKobo <= maxByBalance && amountKobo <= s.remainingAMS) {
     return {
       status: "fits", maxAffordable, safeAfter,
       message: "<b>Yes — you can.</b> That costs ₦" + fmt(amountNaira) +
-        ", and afterwards you would still have ₦" + fmt(leftPerDay) + tail
+        ", and afterwards your pace would be ₦" + fmt(safeAfter) + " a day to month end. Go ahead."
     };
   }
-  if (amountKobo <= s.spendable + expectedIn) {
+  if (amountKobo <= s.freeAfterReserve && amountKobo <= s.remainingAMS) {
     const suggestion = maxAffordable > 0
       ? "The most you can send now and still eat and move every day is ₦" + fmt(maxAffordable) + ". "
       : "Right now there is no room — even your daily minimum needs the money that is left. ";
     return {
       status: "tight", maxAffordable, safeAfter,
-      message: "<b>" + (s.mode === "average" ? "Not this month." : "Not this week.") + "</b> " + suggestion + waitLine
+      message: "<b>Not this month.</b> " + suggestion + "Wait for money to come in, or send a smaller amount."
     };
   }
-  const tail = s.mode === "salary" ? "It does not fit — not this month." : "It does not fit — not right now.";
+  if (amountKobo > s.remainingAMS && amountKobo <= s.freeAfterReserve) {
+    return {
+      status: "tight", maxAffordable, safeAfter,
+      message: "<b>That breaks this month's target.</b> You have ₦" + fmt(s.remainingAMS / 100) +
+        " of target left, and this costs ₦" + fmt(amountNaira) +
+        ". The most that keeps the month on plan is ₦" + fmt(maxAffordable) + "."
+    };
+  }
   return {
     status: "over", maxAffordable, safeAfter,
     message: s.goalsTotal > 0
-      ? "<b>That is more than you have free.</b> You have ₦" + fmt(Math.max(0, s.spendable) / 100) +
-        " free to spend (₦" + fmt(s.goalsTotal / 100) + " is kept for goals), and this costs ₦" + fmt(amountNaira) + ". " + tail
-      : "<b>That is more than you have.</b> You have ₦" + fmt(s.balance / 100) +
-        " left, and this costs ₦" + fmt(amountNaira) + ". " + tail
+      ? "<b>That is more than you have free.</b> You have ₦" + fmt(Math.max(0, s.freeAfterReserve) / 100) +
+        " free to spend (₦" + fmt(s.goalsTotal / 100) + " is kept for goals" +
+        (s.reserveTotal > 0 ? ", ₦" + fmt(s.reserveTotal / 100) + " set aside for bills" : "") +
+        "), and this costs ₦" + fmt(amountNaira) + ". It does not fit — not this month."
+      : "<b>That is more than you have.</b> You have ₦" + fmt(Math.max(0, s.freeAfterReserve) / 100) +
+        " free to spend, and this costs ₦" + fmt(amountNaira) + ". It does not fit — not this month."
   };
 }
 function affordAnswer(amountNaira) {
@@ -2955,8 +3043,7 @@ function analyseSpending() {
   }
 
   let html = "<h2 style=\"font-size:18px\">What your money has been doing</h2>" +
-    "<p class=\"lede\" style=\"margin-bottom:4px\">" + (s.mode === "irregular" ? "In the last 14 days" : "Since " + s.winStart.getDate() + " " + monthNames[s.winStart.getMonth()]) +
-    " · worked out from your banks.</p>";
+    "<p class=\"lede\" style=\"margin-bottom:4px\">This month · worked out from your banks.</p>";
   html += "<p class=\"an-h\">Where it goes</p>";
   if (top.length) {
     top.forEach(([c, a]) => {
@@ -2999,14 +3086,18 @@ function renderAnalysis() {
 // The engine works on whatever history exists and says so. Nothing is
 // invented: a month with no data simply is not there, and the averages say
 // how much history they stand on.
-const MONTHLY_CATS = ["rent", "bills", "data"]; // costs that land once a month
-const SUB_KEYWORDS = ["dstv", "gotv", "netflix", "spotify", "apple music", "showmax", "prime video", "youtube", "icloud", "disney", "hbo", "deezer", "boomplay", "audiomack", "mtn", "glo", "airtel", "spectranet", "smile", "startimes"];
 function sixMonthsAgo() { return new Date(today.getFullYear(), today.getMonth() - 6, today.getDate()); }
 function window6() { return transactions.filter(t => new Date(t.date + "T00:00:00") >= sixMonthsAgo()); }
 function baseName(narration) {
   return narration.split("—")[0].toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 }
-function capName(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function capName(s) {
+  if (!s) return s;
+  const brands = { dstv: "DStv", gotv: "GOtv", mtn: "MTN", glo: "Glo" };
+  const first = s.split(" ")[0];
+  if (brands[first]) return brands[first] + s.slice(first.length);
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
 // Monthly averages, worked out honestly from short history. Amounts are in naira.
 // - Money in: your salary if you have one, plus anything else that came in,
 //   spread over the days we can see.
@@ -3016,11 +3107,17 @@ function monthlyEstimates() {
   const w = window6().slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const firstDate = w.length ? new Date(w[0].date + "T00:00:00") : today;
   const daysCovered = Math.max(1, daysBetween(firstDate, today) + 1);
-  const salaryMonthly = (income && income.salaryKobo) ? income.salaryKobo / 100 : 0;
+  // Regular salary credits in the history set the monthly income base;
+  // anything else that came in is spread over the days we can see.
+  const salaryCredits = w.filter(t => t.type === "credit" && t.category === "salary" && !isOwnTransfer(t))
+    .map(t => t.amount).sort((a, b) => a - b);
+  const salaryMonthly = salaryCredits.length
+    ? salaryCredits[Math.floor(salaryCredits.length / 2)] / 100 : 0;
   let otherInKobo = 0, totalInKobo = 0, totalOutKobo = 0, fixedTxnsTotal = 0;
   const fixedSeen = {}; // base name -> { amount, date }: one monthly cost each
   const byMonth = {};
   w.forEach(t => {
+    if (isOwnTransfer(t)) return;
     const key = t.date.slice(0, 7);
     byMonth[key] = byMonth[key] || { in: 0, out: 0 };
     if (t.type === "credit") {
@@ -3188,7 +3285,7 @@ function savingsPlanHtml() {
     // Spending by category, biggest first — where the plan takes its money.
     const catTotals = {};
     window6().forEach(t => {
-      if (t.type !== "debit") return;
+      if (t.type !== "debit" || isOwnTransfer(t)) return;
       catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
     });
     const catName = c => ({ food: "Food", transport: "Transport", rent: "Rent", bills: "Bills", data: "Data", fun: "Fun", transfer: "Transfers" })[c] || c;
@@ -3322,60 +3419,30 @@ function spendByCategory() {
 function ordinal(n) { return n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"); }
 function followUpAnswer(when) {
   const s = compute();
-  if (s.mode === "irregular") {
-    if (when === "next month") {
-      return "Next month works the same way — your money comes in as it comes, and I work out your safe daily from what has come in lately.";
-    }
-    const label = when === "tomorrow" ? "Tomorrow" : "Next week";
-    if (lastCtx && lastCtx.type === "afford") {
-      const mustKeep = FLOOR_PER_DAY * 7;
-      if (lastCtx.amount * 100 <= s.spendable + s.expectedWeekIn - mustKeep) {
-        const leftThen = (s.spendable + s.expectedWeekIn - lastCtx.amount * 100) / 7 / 100;
-        return "<b>Yes — even " + when + ".</b> Sending ₦" + fmt(lastCtx.amount) + " then still leaves you ₦" + fmt(leftThen) + " a day for that week.";
-      }
-      const maxThen = (s.spendable + s.expectedWeekIn - mustKeep) / 100;
-      return "<b>" + label + " it gets tighter.</b> The most you could send then and still eat and move every day is ₦" + fmt(Math.max(0, maxThen)) + ".";
-    }
-    return label + " works the same way — your safe daily is ₦" + naira(s.dailySafe) + " a day, based on what has come in lately.";
-  }
-  if (s.mode === "average") {
-    if (when === "next month") {
-      return "Next month works the same way — Padi plans from what you usually make each month, about ₦" + fmt(s.avgMonthlyIn) + " a month, and your balance is the guardrail.";
-    }
-    const label = when === "tomorrow" ? "Tomorrow" : "Next week";
-    if (lastCtx && lastCtx.type === "afford") {
-      const horizon = s.horizonDays;
-      const mustKeep = FLOOR_PER_DAY * horizon;
-      if (lastCtx.amount * 100 <= s.spendable - mustKeep) {
-        const leftThen = (s.spendable - lastCtx.amount * 100) / horizon / 100;
-        return "<b>Yes — even " + when + ".</b> Sending ₦" + fmt(lastCtx.amount) + " then still leaves you ₦" + fmt(leftThen) + " a day this month.";
-      }
-      const maxThen = (s.spendable - mustKeep) / 100;
-      return "<b>" + label + " it gets tighter.</b> The most you could send then and still eat and move every day is ₦" + fmt(Math.max(0, maxThen)) + ".";
-    }
-    return label + " works the same way — your safe daily is ₦" + naira(s.dailySafe) + " a day, planned from what you usually make each month.";
-  }
   if (when === "next month") {
-    return "After payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", your salary of ₦" + fmt(income.salaryKobo / 100) + " lands and a new month starts. Ask me again then and I will work out your new safe daily.";
+    return "Next month Padi re-learns from your history — your average money in is about <b>₦" +
+      fmt(s.avgMonthlyIn) + "</b> a month, and your spend target is ₦" + fmt(s.amsKobo / 100) +
+      ". Ask me then and I will work out the new pace.";
   }
-  const daysAhead = when === "tomorrow" ? 1 : 7;
-  const future = new Date(today.getTime() + daysAhead * 86400000);
-  if (future >= s.payday) {
-    return "By " + when + ", payday will have come — your salary lands on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", so you will have a fresh ₦" + fmt(income.salaryKobo / 100) + " to work with.";
-  }
-  const daysLeftThen = Math.max(1, daysBetween(future, s.payday));
-  const safeThen = Math.max(0, s.spendable) / daysLeftThen;
   const label = when === "tomorrow" ? "Tomorrow" : "Next week";
+  const daysAhead = when === "tomorrow" ? 1 : 7;
+  const daysLeftThen = Math.max(1, s.daysLeftInMonth - daysAhead);
   if (lastCtx && lastCtx.type === "afford") {
     const mustKeep = FLOOR_PER_DAY * daysLeftThen;
-    if (lastCtx.amount * 100 <= s.spendable - mustKeep) {
-      const leftThen = (s.spendable - lastCtx.amount * 100) / daysLeftThen / 100;
-      return "<b>Yes — even " + when + ".</b> Sending ₦" + fmt(lastCtx.amount) + " then still leaves you ₦" + fmt(leftThen) + " a day until payday.";
+    const maxThen = Math.min(s.freeAfterReserve - mustKeep, s.remainingAMS) / 100;
+    if (lastCtx.amount <= maxThen) {
+      const leftThen = Math.min(
+        (s.remainingAMS - lastCtx.amount * 100) / daysLeftThen,
+        (s.freeAfterReserve - lastCtx.amount * 100) / daysLeftThen) / 100;
+      return "<b>Yes — even " + when + ".</b> Sending ₦" + fmt(lastCtx.amount) +
+        " then still leaves your pace at ₦" + fmt(leftThen) + " a day to month end.";
     }
-    const maxThen = (s.spendable - mustKeep) / 100;
-    return "<b>" + label + " it gets tighter.</b> The most you could send then and still eat and move every day is ₦" + fmt(Math.max(0, maxThen)) + ".";
+    return "<b>" + label + " it gets tighter.</b> The most you could send then and still eat and move every day is ₦" +
+      fmt(Math.max(0, maxThen)) + ".";
   }
-  return label + " you will have " + daysLeftThen + " days left till payday, so your safe daily will be about ₦" + fmt(safeThen) + " a day.";
+  const paceThen = Math.max(0, Math.min(s.remainingAMS, s.freeAfterReserve)) / daysLeftThen;
+  return label + " your pace will be about ₦" + naira(paceThen) + " a day, with " +
+    daysLeftThen + " days left in the month.";
 }
 
 function findGoalInText(tt) {
@@ -3488,73 +3555,68 @@ function padiReply(text) {
   const goalAnswer = goalReply(tt, t, s, amount);
   if (goalAnswer) return goalAnswer;
 
-  // 2. Payday
-  if (hasAny(t, [" payday ", " get paid ", " salary day "])) {
-    if (s.mode === "irregular") {
-      return "You don't have a fixed payday — your money comes in as it comes. In the last 14 days, <b>₦" + naira(s.inflow) + "</b> came in — about ₦" + naira(s.avgDailyIn) + " a day.";
+  // 2. Payday / when money lands
+  if (hasAny(t, [" payday ", " get paid ", " salary day ", " when does money ", " money land "])) {
+    const rec = findRecurring();
+    const moneyIn = rec.monthly.filter(r => r.type === "credit").sort((a, b) => b.amount - a.amount)[0];
+    if (moneyIn) {
+      return "Your money usually lands around the <b>" +
+        ordinal(new Date(moneyIn.lastDate + "T00:00:00").getDate()) + "</b> each month. " +
+        "Padi plans from your monthly average either way — salary landing does not mean spending it right away.";
     }
-    if (s.mode === "average") {
-      return "You don't have a fixed payday in this way of earning — Padi plans from what you usually make each month, about ₦" + naira(s.avgDailyIn) + " a day. Your balance is ₦" + naira(s.balance) + ".";
-    }
-    return "Payday is <b>" + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + "</b> — " + s.daysLeft + " days from now. Your salary of ₦" + fmt(income.salaryKobo / 100) + " lands then.";
+    return "Your money comes in through the month. Padi plans from your average — about <b>₦" +
+      fmt(s.avgMonthlyIn) + "</b> a month comes in.";
   }
 
-  // 2b. Money coming in (irregular earners)
-  if (s.mode === "irregular" && hasAny(t, [" came in ", " money in ", " how much did i make ", " how much did i earn ", " did i earn ", " how much came in "])) {
-    return "In the last 14 days, <b>₦" + naira(s.inflow) + "</b> came in — about ₦" + naira(s.avgDailyIn) + " a day.";
+  // 2b. Money coming in
+  if (hasAny(t, [" came in ", " money in ", " how much did i make ", " how much did i earn ", " did i earn ", " how much came in "])) {
+    return "This month <b>₦" + naira(s.inflow) + "</b> has come in so far. On average about ₦" +
+      fmt(s.avgMonthlyIn) + " comes in each month.";
   }
 
-  // 2c. Payday split — rent, bills and savings set aside when salary lands.
-  // Checked before the salary branch: "how is my salary split" mentions salary.
-  if (s.mode === "salary" && hasAny(t, [" split ", " set aside ", " salary split ", " how is my salary split "])) {
+  // 2c. Income split — saving, bills, spending inside the target.
+  if (hasAny(t, [" split ", " income split ", " salary split ", " how is my money split ", " how is my income split "])) {
     const est = monthlyEstimates();
-    const salary = income.salaryKobo / 100;
-    const save = Math.round(salary * 0.10);
-    const left = salary - est.rentMonthly - est.billsMonthly - save;
-    return "When your ₦" + fmt(salary) + " salary lands, Padi sets aside ₦" + fmt(est.rentMonthly) + " for rent, ₦" + fmt(est.billsMonthly) + " for bills and ₦" + fmt(save) + " for savings — leaving ₦" + fmt(left) + " to spend.";
+    const ami = s.amiKobo / 100, ams = s.amsKobo / 100;
+    return "Of the ₦" + fmt(ami) + " that comes in on average, Padi sets aside ₦" + fmt(ami - ams) +
+      " for saving, ₦" + fmt(est.rentMonthly) + " for rent and ₦" + fmt(est.billsMonthly) +
+      " for bills — leaving ₦" + fmt(ams - est.rentMonthly - est.billsMonthly) +
+      " for everything else inside your ₦" + fmt(ams) + " monthly target.";
   }
 
-  // 3. Salary
-  if (hasAny(t, [" salary ", " how much do i earn ", " how much do i make ", " my pay "])) {
-    if (s.mode === "irregular") {
-      return "You don't have a fixed salary — your money comes in as it comes. In the last 14 days, <b>₦" + naira(s.inflow) + "</b> came in — about ₦" + naira(s.avgDailyIn) + " a day.";
-    }
-    if (s.mode === "average") {
-      return "You usually make about <b>₦" + fmt(s.avgMonthlyIn) + "</b> a month. Padi plans from that average, and your balance is the guardrail — it will never tell you to spend money you do not have yet.";
-    }
-    return "Your salary is <b>₦" + fmt(income.salaryKobo / 100) + "</b> a month, paid on the " + ordinal(income.payday) + ". Next payday is " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", " + s.daysLeft + " days away.";
+  // 3. AMI / AME / AMS, salary, averages
+  if (hasAny(t, [" ami ", " ame ", " ams ", " average monthly ", " monthly average ", " average income ",
+      " average expenses ", " average spending ", " spending target ", " monthly target ", " my target ",
+      " salary ", " how much do i earn ", " how much do i make ", " my pay ", " my plan ", " saving margin "])) {
+    return "On average <b>₦" + fmt(s.avgMonthlyIn) + "</b> comes in each month (your AMI) and about ₦" +
+      fmt(s.avgMonthlyOut) + " goes out (your AME). Your spend target is <b>₦" + fmt(s.amsKobo / 100) +
+      "</b> a month" + (s.breakEven
+        ? " — just below your income, because breaking even comes first."
+        : " — that saves " + plan.marginPct + "% of what comes in.") +
+      " This month ₦" + fmt(s.remainingAMS / 100) + " of target is left, so your pace is ₦" +
+      naira(s.dailySafe) + " a day.";
   }
 
   // 4. How much can I spend over a period?
   const mDays = tt.match(/how much can i spend in (\d+) days/);
   if (mDays) {
-    const d = Math.min(parseInt(mDays[1], 10), s.horizonDays);
-    if (s.mode === "irregular") {
-      return "At ₦" + naira(s.dailySafe) + " a day, you can spend <b>₦" + naira(s.dailySafe * d) + "</b> over the next " + d + " days — based on what has come in lately.";
-    }
-    if (s.mode === "average") {
-      return "At ₦" + naira(s.dailySafe) + " a day, you can spend <b>₦" + naira(s.dailySafe * d) + "</b> over the next " + d + " days — based on what you usually make each month.";
-    }
-    return "At ₦" + naira(s.dailySafe) + " a day, you can spend <b>₦" + naira(s.dailySafe * d) + "</b> over the next " + d + " days — that takes you right up to payday.";
+    const d = Math.min(parseInt(mDays[1], 10), s.daysLeftInMonth);
+    return "At ₦" + naira(s.dailySafe) + " a day, you can spend <b>₦" +
+      naira(Math.min(s.dailySafe * d, s.monthLens)) + "</b> over the next " + d +
+      " days and stay on plan.";
   }
   if (/how much can i spend this week/.test(tt)) {
     const weekAmt = safeLensAmountKobo(s, "week");
     const kept = s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " stays kept for goals." : "";
-    if (s.mode === "irregular") {
-      return "This week you can spend <b>₦" + naira(weekAmt) + "</b> — ₦" + naira(s.dailySafe) + " a day for 7 days, based on what has come in lately." + kept;
-    }
-    return "This week you can spend <b>₦" + naira(weekAmt) + "</b> — ₦" + naira(s.dailySafe) + " a day for 7 days." + kept;
+    return "This week you can spend <b>₦" + naira(weekAmt) + "</b> — ₦" + naira(s.dailySafe) +
+      " a day for 7 days." + kept;
   }
   if (/how much can i spend this month/.test(tt)) {
     const monthAmt = safeLensAmountKobo(s, "month");
     const kept = s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " stays kept for goals." : "";
-    if (s.mode === "irregular") {
-      return "This month you can spend <b>₦" + naira(monthAmt) + "</b> — your safe number is ₦" + naira(s.dailySafe) + " a day, based on what has come in lately." + kept;
-    }
-    if (s.mode === "average") {
-      return "This month you can spend <b>₦" + naira(monthAmt) + "</b> — your safe number is ₦" + naira(s.dailySafe) + " a day, planned from what you usually make, about ₦" + fmt(s.avgMonthlyIn) + " a month." + kept;
-    }
-    return "This month you can spend <b>₦" + naira(monthAmt) + "</b> — your safe number is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + "." + kept;
+    return "This month you can spend <b>₦" + naira(monthAmt) + "</b> more — ₦" +
+      fmt(s.remainingAMS / 100) + " of target left, and your pace is ₦" + naira(s.dailySafe) +
+      " a day to month end." + kept;
   }
 
   // 5. Spending breakdown (past tense + a category) / total spent
@@ -3586,32 +3648,22 @@ function padiReply(text) {
 
   // 6. Balance — Padi already knows it, never ask for it.
   if (hasAny(t, [" balance ", " how much do i have ", " how much money do i have ", " how much have i got ", " what is left ", " what's left ", " whats left ", " how much is left ", " in my account ", " money left ", " money do i have ", " what do i have ", " my account balance "])) {
-    if (s.mode === "irregular") {
-      if (banks.length > 1) {
-        return "You have <b>₦" + naira(s.balance) + "</b> left across your " + banks.length + " banks — " +
-          banks.map(b => b.name + " ₦" + naira(b.balanceKobo)).join(", ") +
-          ". That is ₦" + naira(s.dailySafe) + " a day this week, based on what has come in lately." +
-          (s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " of it is kept for goals, so ₦" + naira(Math.max(0, s.spendable)) + " is free." : "");
-      }
-      return "You have <b>₦" + naira(s.balance) + "</b> left in your account. That is ₦" + naira(s.dailySafe) + " a day this week, based on what has come in lately." +
-        (s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " of it is kept for goals, so ₦" + naira(Math.max(0, s.spendable)) + " is free." : "");
-    }
+    const kept = s.goalsTotal > 0
+      ? " ₦" + naira(s.goalsTotal) + " of it is kept for goals, so ₦" + naira(Math.max(0, s.freeAfterReserve)) + " is free."
+      : "";
     if (banks.length > 1) {
       return "You have <b>₦" + naira(s.balance) + "</b> left across your " + banks.length + " banks — " +
         banks.map(b => b.name + " ₦" + naira(b.balanceKobo)).join(", ") +
-        ". That is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + "." +
-          (s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " of it is kept for goals, so ₦" + naira(Math.max(0, s.spendable)) + " is free." : "");
+        ". That is a pace of ₦" + naira(s.dailySafe) + " a day to month end." + kept;
     }
-    return "You have <b>₦" + naira(s.balance) + "</b> left in your account. That is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + "." +
-      (s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " of it is kept for goals, so ₦" + naira(Math.max(0, s.spendable)) + " is free." : "");
+    return "You have <b>₦" + naira(s.balance) + "</b> left in your account. That is a pace of ₦" +
+      naira(s.dailySafe) + " a day to month end." + kept;
   }
 
   // 7. Safe daily (no amount in the question — it is about the limit, not a purchase)
-  if (amount === 0 && hasAny(t, [" spend today ", " can i spend ", " how much can i spend ", " what can i spend ", " safe to spend "])) {
-    if (s.mode === "irregular") {
-      return "You can spend <b>₦" + naira(s.dailySafe) + "</b> today — that is your safe number for this week, based on what has come in lately.";
-    }
-    return "You can spend <b>₦" + naira(s.dailySafe) + "</b> today — that is your safe number until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
+  if (amount === 0 && hasAny(t, [" spend today ", " can i spend ", " how much can i spend ", " what can i spend ", " safe to spend ", " my pace "])) {
+    return "You can spend <b>₦" + naira(s.dailySafe) + "</b> today — that is your pace to month end. " +
+      "Spend more today and the pace tightens a little; spend less and it loosens. Landing the month is what matters.";
   }
 
   // 8. On track / verdict
@@ -3649,10 +3701,7 @@ function padiReply(text) {
 
   // 11. Who is Padi / what can it do
   if (hasAny(t, [" who are you ", " what can you do ", " what do you do ", " help ", " what are you "])) {
-    if (s.mode === "irregular") {
-      return "I'm Padi — your padi for money. Ask me your balance, what you can spend today, what you spent on something, or whether you can afford something.";
-    }
-    return "I'm Padi — your padi for money. Ask me your balance, what you can spend today, what you spent on something, when payday is, or whether you can afford something.";
+    return "I'm Padi — your padi for money. Ask me your balance, what you can spend today, what you spent on something, or whether you can afford something.";
   }
 
   // 12. Greeting
@@ -3811,7 +3860,8 @@ document.getElementById("suBtn").addEventListener("click", () => {
   account = { name, email, pass };
   LS.set("account", account);
   LS.set("session", true);
-  openIncomeStep("setup");
+  onboardingFlow = true;
+  openSurveyStep();
 });
 
 document.getElementById("liBtn").addEventListener("click", () => {
@@ -3829,44 +3879,33 @@ document.getElementById("liBtn").addEventListener("click", () => {
   else showApp("today");
 });
 
-document.querySelectorAll("#incomeOptions .bank-row").forEach(row => {
-  row.addEventListener("click", () => {
-    incomeChoice = row.dataset.mode;
-    renderIncomeOptions();
-  });
+document.getElementById("surveyBtn").addEventListener("click", () => {
+  plan.survey = Object.assign({}, surveyAnswers);
+  savePlan();
+  openBankStep("connect");
 });
-document.getElementById("incomeBtn").addEventListener("click", () => {
-  const err = document.getElementById("incomeError");
-  if (incomeChoice === "salary") {
-    const sal = parseFloat(document.getElementById("inSalary").value);
-    const pd = parseInt(document.getElementById("inPayday").value, 10);
-    if (!sal || sal <= 0) { err.textContent = "How much is your salary each month?"; err.classList.add("show"); return; }
-    if (!pd || pd < 1 || pd > 28) { err.textContent = "Payday is a day of the month, from 1 to 28."; err.classList.add("show"); return; }
-    err.classList.remove("show");
-    income = { mode: "salary", salaryKobo: Math.round(sal * 100), payday: pd };
-    transactions = seedSalaryTxns(income.salaryKobo, income.payday);
-  } else if (incomeChoice === "average") {
-    // Average income plans from the same history as the salary way, so the
-    // three ways can be compared on the same numbers. The payday day is not
-    // used by the average maths — the 6-month average is.
-    const sal = parseFloat(document.getElementById("inSalary").value);
-    if (!sal || sal <= 0) { err.textContent = "How much do you usually make each month?"; err.classList.add("show"); return; }
-    err.classList.remove("show");
-    income = { mode: "average", salaryKobo: Math.round(sal * 100), payday: income && income.payday ? income.payday : PAYDAY };
-    transactions = seedSalaryTxns(income.salaryKobo, income.payday);
-  } else {
-    err.classList.remove("show");
-    income = { mode: "irregular" };
-    transactions = seedIrregularTxns();
+document.getElementById("diagnosisBtn").addEventListener("click", () => openPlanStep("setup"));
+document.getElementById("planBack").addEventListener("click", () => showApp("today"));
+document.getElementById("planBtn").addEventListener("click", () => {
+  const s = compute();
+  if (!s.breakEven && planMarginChoice !== null) plan.marginPct = planMarginChoice;
+  plan.onboarded = true;
+  savePlan();
+  if (planMode === "setup" && planGoalChoice) {
+    const g = proposedGoal();
+    if (!activeGoals().some(x => x.name.toLowerCase() === g.name.toLowerCase())) {
+      const date = new Date(today.getFullYear(), today.getMonth() + 6, today.getDate());
+      goals.push({
+        id: "goal-" + Date.now(), name: g.name, targetKobo: Math.round(g.target * 100),
+        date: isoDate(date), setAsideKobo: 0, shared: false, members: [],
+        yourContributionKobo: 0, finished: false, createdAt: Date.now()
+      });
+      saveGoals();
+    }
   }
-  LS.set("income", income);
-  LS.set("txns", transactions);
-  lastCtx = null; LS.set("lastctx", null);
-  reconcileBanks();
-  if (incomeMode === "change") showApp("today");
-  else openBankStep("connect");
+  onboardingFlow = false;
+  showApp("today");
 });
-document.getElementById("incomeBack").addEventListener("click", () => showApp("today"));
 
 function buildBankList() {
   const list = document.getElementById("bankList");
@@ -3900,7 +3939,8 @@ document.getElementById("bankConnectBtn").addEventListener("click", () => {
     banks = splitAcrossBanks(selectedBanks, compute().balance);
   }
   LS.set("banks", banks);
-  showApp("today");
+  if (onboardingFlow && bankMode === "connect") openDiagnosisStep();
+  else showApp("today");
 });
 document.getElementById("bankBack").addEventListener("click", () => showApp("today"));
 document.getElementById("noBankBtn").addEventListener("click", () => openBankStep("connect"));
@@ -3933,9 +3973,9 @@ document.getElementById("menuDrawer").addEventListener("click", e => {
   } else if (action === "add-bank") {
     closeMenu();
     openBankStep("add");
-  } else if (action === "change-earn") {
+  } else if (action === "change-plan") {
     closeMenu();
-    openIncomeStep("change");
+    openPlanStep("change");
   } else if (action === "history") {
     closeMenu();
     openHistory();
