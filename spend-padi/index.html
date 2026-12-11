@@ -1743,6 +1743,20 @@ function padiReply(text) {
     return "<b>" + v.title + "</b> " + v.text;
   }
 
+  // 8b. Big buys in plain days — "how many days is a 150000 phone?" / "how much is that in days of safe spending?"
+  // A question that asks for days must get the days number, even for small amounts.
+  if (amount > 0 && hasAny(t, [" days ", " day "])) {
+    const days = bigBuyDays(amount, s);
+    const rounded = Math.max(1, Math.round(days));
+    const chk = analyseSpend(amount);
+    const fitLine = chk.status === "fits"
+      ? "It fits — afterwards you would still have ₦" + fmt(chk.safeAfter) + " a day."
+      : chk.status === "tight"
+        ? "It does not fit right now — the most you can send and still eat and move every day is ₦" + fmt(chk.maxAffordable) + "."
+        : "That is more than you have — you have ₦" + fmt(s.balance / 100) + " left.";
+    return "₦" + fmt(amount) + " is about <b>" + rounded + (rounded === 1 ? " day" : " days") + "</b> of your safe spending — at ₦" + naira(s.dailySafe) + " a day. " + fitLine;
+  }
+
   // 9. Affordability — an amount plus a purchase verb.
   if (amount > 0 && hasAny(t, [" afford ", " send ", " buy ", " pay ", " get ", " spend ", " can i ", " enough ", " should i "])) {
     saveCtx({ type: "afford", amount });
