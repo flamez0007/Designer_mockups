@@ -22,12 +22,13 @@
     text-transform: uppercase; color: #5AA9FF;
   }
   label { display: block; font-size: 13px; font-weight: 700; color: #8EA6CC; margin: 16px 0 5px; }
-  input[type="text"], input[type="email"], input[type="password"], input[type="number"] {
+  input[type="text"], input[type="email"], input[type="password"], input[type="number"], select {
     width: 100%; padding: 13px 14px; font-size: 16px; border: 1.5px solid #1D3A66;
     border-radius: 12px; background: #0B1C38; color: #F2F7FF; outline: none;
   }
   input::placeholder { color: #5E7599; }
-  input:focus { border-color: #2E8BFF; }
+  input:focus, select:focus { border-color: #2E8BFF; }
+  select { appearance: auto; cursor: pointer; }
   .btn {
     display: block; width: 100%; margin-top: 20px; padding: 15px; border: none;
     border-radius: 12px; background: #2E8BFF; color: #fff; font-size: 16px;
@@ -99,10 +100,130 @@
   }
   .hello { font-size: 13px; color: #8EA6CC; }
   .pname { font-size: 17px; font-weight: 800; color: #F2F7FF; line-height: 1.25; }
-  .logout {
-    background: none; border: none; color: #8EA6CC; font-size: 13px; font-weight: 700;
-    cursor: pointer; padding: 4px 0; flex: none;
+  .menu-btn {
+    width: 44px; height: 44px; flex: none; border: 1px solid #1D3A66;
+    border-radius: 50%; background: #10233F; color: #D7E4FA; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
   }
+  .menu-btn:active { background: #16305A; }
+
+  /* ---------- Slide-in menu ---------- */
+  body.menu-open { overflow: hidden; }
+  .drawer-backdrop {
+    position: fixed; inset: 0; z-index: 30; background: rgba(2,8,20,.68);
+    opacity: 0; pointer-events: none; transition: opacity .24s ease;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 31;
+    width: min(370px, 90vw); background: #0B1C38; border-left: 1px solid #1D3A66;
+    box-shadow: -18px 0 45px rgba(0,0,0,.38);
+    transform: translateX(105%); transition: transform .28s ease, visibility 0s linear .28s;
+    visibility: hidden;
+    display: flex; flex-direction: column;
+  }
+  .drawer.open { transform: translateX(0); visibility: visible; transition: transform .28s ease; }
+  .drawer-head {
+    display: flex; align-items: center; gap: 12px; padding: 22px 20px 18px;
+    border-bottom: 1px solid #1D3A66;
+  }
+  .drawer-head .avatar { width: 48px; height: 48px; }
+  .drawer-person { min-width: 0; flex: 1; }
+  .drawer-name { font-size: 18px; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drawer-email { font-size: 13px; color: #8EA6CC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drawer-close {
+    width: 40px; height: 40px; flex: none; border: 1px solid #1D3A66; border-radius: 50%;
+    background: #10233F; color: #D7E4FA; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 16px 20px 24px; }
+  .drawer-nav { display: flex; flex-direction: column; gap: 8px; }
+  .drawer-row {
+    width: 100%; display: flex; align-items: center; gap: 13px; text-align: left;
+    padding: 15px 14px; border: 1px solid #1D3A66; border-radius: 16px;
+    background: #10233F; color: #F2F7FF; cursor: pointer;
+  }
+  .drawer-row:active { background: #16305A; }
+  .drawer-row .ic { color: #5AA9FF; display: flex; flex: none; }
+  .drawer-row .grow { flex: 1; min-width: 0; }
+  .drawer-row b { display: block; font-size: 16px; line-height: 1.3; }
+  .drawer-row small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: #8EA6CC; }
+  .drawer-row .chev { color: #6E84AC; font-size: 22px; line-height: 1; }
+  .drawer-back {
+    background: none; border: none; color: #5AA9FF; font-size: 14px; font-weight: 700;
+    cursor: pointer; padding: 0; margin-bottom: 16px;
+  }
+  .drawer-panel h2 { font-size: 24px; font-weight: 800; letter-spacing: -.4px; }
+  .drawer-panel .lede { font-size: 14px; color: #8EA6CC; margin: 6px 0 8px; }
+  .drawer-detail {
+    display: flex; justify-content: space-between; gap: 16px; padding: 13px 0;
+    border-top: 1px solid #1D3A66; font-size: 14px;
+  }
+  .drawer-detail span { color: #8EA6CC; }
+  .drawer-detail b { text-align: right; overflow-wrap: anywhere; }
+  .drawer-note { margin-top: 14px; font-size: 14px; font-weight: 600; color: #5AA9FF; }
+  .drawer-foot { padding: 16px 20px calc(18px + env(safe-area-inset-bottom, 0)); border-top: 1px solid #1D3A66; }
+  .drawer-logout {
+    width: 100%; padding: 14px; border: 1px solid rgba(255,138,128,.45); border-radius: 12px;
+    background: rgba(255,122,122,.08); color: #FF9A94; font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 16px 0; border-top: 1px solid #1D3A66;
+  }
+  .setting-row b { display: block; font-size: 15px; }
+  .setting-row small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: #8EA6CC; }
+  .switch { position: relative; width: 52px; height: 30px; flex: none; margin: 0; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .switch .track {
+    position: absolute; inset: 0; border-radius: 999px; background: #1D3A66;
+    transition: background .2s ease; pointer-events: none;
+  }
+  .switch .track::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px;
+    border-radius: 50%; background: #D7E4FA; transition: transform .2s ease;
+  }
+  .switch input:checked + .track { background: #2E8BFF; }
+  .switch input:checked + .track::after { transform: translateX(22px); background: #fff; }
+  .switch input:focus-visible + .track { outline: 2px solid #5AA9FF; outline-offset: 2px; }
+
+  /* ---------- Transaction history page ---------- */
+  .back-btn {
+    background: none; border: none; color: #5AA9FF; font-size: 15px; font-weight: 800;
+    cursor: pointer; padding: 0; margin-bottom: 14px;
+  }
+  .history-title { font-size: 28px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; }
+  .history-controls { margin-top: 18px; }
+  .history-controls label:first-child { margin-top: 0; }
+  .history-filter { position: relative; }
+  .select-like {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 14px; font-size: 16px; border: 1.5px solid #1D3A66; border-radius: 12px;
+    background: #0B1C38; color: #F2F7FF; cursor: pointer; text-align: left;
+  }
+  .history-bank-panel {
+    position: absolute; z-index: 6; top: calc(100% + 8px); left: 0; right: 0;
+    padding: 8px; background: #10233F; border: 1px solid #2A4A7F; border-radius: 16px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.42);
+  }
+  .history-bank-option {
+    display: flex; align-items: center; gap: 11px; margin: 0; padding: 11px 10px;
+    border-radius: 10px; font-size: 15px; font-weight: 600; color: #F2F7FF; cursor: pointer;
+  }
+  .history-bank-option:hover { background: #16305A; }
+  .history-bank-option input { width: 19px; height: 19px; flex: none; accent-color: #2E8BFF; }
+  .history-bank-option.all { border-bottom: 1px solid #1D3A66; border-radius: 10px 10px 0 0; font-weight: 800; }
+  .history-period-chips { flex-wrap: nowrap; }
+  .history-period-chips .chip { flex: 1; text-align: center; padding: 9px 2px; }
+  .history-period-label { margin-top: 14px; font-size: 14px; font-weight: 700; color: #D7E4FA; }
+  .history-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .history-total { padding: 14px; border: 1px solid #1D3A66; border-radius: 14px; background: #0B1C38; }
+  .history-total span { display: block; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8EA6CC; }
+  .history-total strong { display: block; margin-top: 3px; font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+  .history-total.in strong { color: #2ED3A6; }
+  .history-total.out strong { color: #6DB3FF; }
+  .history-count { margin-top: 10px; font-size: 13px; color: #8EA6CC; }
+  .history-empty { padding: 22px 4px; text-align: center; color: #8EA6CC; font-size: 15px; }
 
   /* ---------- Today: balance card ---------- */
   .hero {
@@ -375,7 +496,9 @@
           <p class="pname" id="profileName">Tunde</p>
         </div>
       </div>
-      <button class="logout" id="logoutBtn">Log out</button>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menuDrawer">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </div>
 
     <!-- TODAY TAB -->
@@ -485,18 +608,20 @@
             <button type="button" class="chip on" data-io="out">Spending</button>
             <button type="button" class="chip" data-io="in">Money in</button>
           </div>
+          <label for="formBankSelect">Which bank?</label>
+          <select id="formBankSelect"></select>
           <div id="outForm">
-            <label style="margin-top:14px">What kind of spending?</label>
-            <div class="chips" id="catChips">
-              <button type="button" class="chip on" data-cat="food">Food</button>
-              <button type="button" class="chip" data-cat="transport">Transport</button>
-              <button type="button" class="chip" data-cat="groceries">Groceries</button>
-              <button type="button" class="chip" data-cat="data">Data &amp; airtime</button>
-              <button type="button" class="chip" data-cat="bills">Bills</button>
-              <button type="button" class="chip" data-cat="family">Family</button>
-              <button type="button" class="chip" data-cat="fun">Fun</button>
-              <button type="button" class="chip" data-cat="other">Other</button>
-            </div>
+            <label for="catSelect">What kind of spending?</label>
+            <select id="catSelect">
+              <option value="food" selected>Food</option>
+              <option value="transport">Transport</option>
+              <option value="groceries">Groceries</option>
+              <option value="data">Data &amp; airtime</option>
+              <option value="bills">Bills</option>
+              <option value="family">Family</option>
+              <option value="fun">Fun</option>
+              <option value="other">Other</option>
+            </select>
             <div class="add-row">
               <div class="grow">
                 <label for="newWhat">What are you about to buy?</label>
@@ -514,8 +639,6 @@
               <button type="button" class="chip small" data-amount="5000">₦5,000</button>
               <button type="button" class="chip small" data-amount="10000">₦10,000</button>
             </div>
-            <button type="button" class="btn ghost" id="voiceBtn" style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>Say it instead — tell Padi what you spent</button>
-            <p class="confirm" id="voiceNote"></p>
             <button class="btn ghost" id="checkBtn">Check this spend</button>
             <div id="preSpendCard" class="hidden" style="margin-top:16px">
               <div id="preSpendText" style="font-size:15px;line-height:1.55"></div>
@@ -581,7 +704,98 @@
       <p class="earn-line" id="earnLine"></p>
     </div>
 
+    <!-- TRANSACTION HISTORY PAGE -->
+    <div id="paneHistory" class="hidden">
+      <section style="margin-top:18px">
+        <button class="back-btn" id="historyBack" type="button">← Back</button>
+        <h2 class="history-title">Transaction history</h2>
+        <p class="lede" style="margin-top:6px">Money in and out, bank by bank.</p>
+        <div class="card history-controls">
+          <label for="historyBankBtn">Banks</label>
+          <div class="history-filter">
+            <button class="select-like" id="historyBankBtn" type="button" aria-haspopup="true" aria-expanded="false">
+              <span id="historyBankLabel">All banks</span><span aria-hidden="true">⌄</span>
+            </button>
+            <div class="history-bank-panel hidden" id="historyBankPanel"></div>
+          </div>
+          <label>Period</label>
+          <div class="chips history-period-chips" id="historyPeriodChips">
+            <button type="button" class="chip" data-period="daily">Daily</button>
+            <button type="button" class="chip" data-period="weekly">Weekly</button>
+            <button type="button" class="chip" data-period="monthly">Monthly</button>
+            <button type="button" class="chip" data-period="yearly">Yearly</button>
+          </div>
+          <p class="history-period-label" id="historyPeriodLabel"></p>
+          <div class="history-totals">
+            <div class="history-total in"><span>Money in</span><strong id="historyTotalIn"></strong></div>
+            <div class="history-total out"><span>Money out</span><strong id="historyTotalOut"></strong></div>
+          </div>
+          <p class="history-count" id="historyCount"></p>
+        </div>
+        <div class="card" style="margin-top:14px;padding:6px 20px">
+          <div id="historyList"></div>
+          <p class="history-empty hidden" id="historyEmpty">No transactions here for the banks and period you picked.</p>
+        </div>
+      </section>
+    </div>
+
   </div>
+
+  <!-- Slide-in menu -->
+  <div class="drawer-backdrop" id="menuBackdrop"></div>
+  <aside class="drawer" id="menuDrawer" aria-hidden="true" aria-label="Menu">
+    <div class="drawer-head">
+      <div class="avatar" id="menuAvatar">T</div>
+      <div class="drawer-person">
+        <p class="drawer-name" id="menuName">Tunde</p>
+        <p class="drawer-email" id="menuEmail"></p>
+      </div>
+      <button class="drawer-close" id="menuClose" type="button" aria-label="Close menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="menuHome">
+      <nav class="drawer-nav" aria-label="Menu options">
+        <button class="drawer-row" type="button" data-menu-panel="profile">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>
+          <span class="grow"><b>Profile</b><small>Your name and account details</small></span><span class="chev">›</span>
+        </button>
+        <button class="drawer-row" type="button" data-menu-panel="account">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9"/><path d="M12 3l9 5H3l9-5z"/></svg></span>
+          <span class="grow"><b>Account</b><small>Connected banks and how money comes in</small></span><span class="chev">›</span>
+        </button>
+        <button class="drawer-row" type="button" data-menu-panel="settings">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+          <span class="grow"><b>Settings</b><small>Balance privacy and opening views</small></span><span class="chev">›</span>
+        </button>
+        <button class="drawer-row" type="button" data-menu-action="history">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none"/></svg></span>
+          <span class="grow"><b>Transaction history</b><small>Money in and out, bank by bank</small></span><span class="chev">›</span>
+        </button>
+      </nav>
+    </div>
+    <div class="drawer-body drawer-panel hidden" id="menuPanelProfile">
+      <button class="drawer-back" type="button" data-menu-back>← Menu</button>
+      <h2>Profile</h2>
+      <p class="lede">The details Padi holds for you.</p>
+      <div id="profilePanelContent"></div>
+    </div>
+    <div class="drawer-body drawer-panel hidden" id="menuPanelAccount">
+      <button class="drawer-back" type="button" data-menu-back>← Menu</button>
+      <h2>Account</h2>
+      <p class="lede">Your connected banks and how money comes in.</p>
+      <div id="accountPanelContent"></div>
+    </div>
+    <div class="drawer-body drawer-panel hidden" id="menuPanelSettings">
+      <button class="drawer-back" type="button" data-menu-back>← Menu</button>
+      <h2>Settings</h2>
+      <p class="lede">Small choices that stay saved on this device.</p>
+      <div id="settingsPanelContent"></div>
+    </div>
+    <div class="drawer-foot">
+      <button class="drawer-logout" id="logoutBtn" type="button">Log out</button>
+    </div>
+  </aside>
 
   <!-- Bottom tab bar -->
   <nav class="tabbar">
@@ -665,13 +879,18 @@ const CAT_LABELS = {
 };
 let selectedCat = "food";
 let selectedInCat = "work";
-let balanceHidden = false;
+let balanceHidden = LS.get("hideBalance", false) === true;
 let bankDropOpen = false;
-let showAllTxns = false;
 let pendingSpend = null;
 let analysisOpen = false;
 let trendOpen = false;
-let chartPeriod = "month";
+let chartPeriod = ["day", "week", "month", "year"].includes(LS.get("chartPeriod", "month")) ? LS.get("chartPeriod", "month") : "month";
+let historyPeriod = ["daily", "weekly", "monthly", "yearly"].includes(LS.get("historyPeriod", "yearly")) ? LS.get("historyPeriod", "yearly") : "yearly";
+let historyBankSelection = null; // null means all banks
+let historyBankPanelOpen = false;
+let historyReturnTab = "today";
+let menuOpen = false;
+let menuPanel = "home";
 let incomeChoice = "salary";
 let incomeMode = "setup";
 let account = LS.get("account", null);
@@ -680,6 +899,44 @@ const fmt = n => Math.round(n).toLocaleString("en-NG");
 const naira = kobo => fmt(kobo / 100);
 const today = new Date();
 const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const monthNamesFull = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+// Seed transactions carry the bank they moved through and a believable time
+// of day. Salary, rent, bills, data and family transfers run through GTBank;
+// smaller everyday money is split between GTBank and Kuda. This only labels
+// the history — bank balances are stored separately and stay exact.
+function seedHash(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return Math.abs(h);
+}
+function seedBankFor(t) {
+  if (["salary", "rent", "bills", "data", "family"].includes(t.category)) return "GTBank";
+  return seedHash(t.date + "|" + t.narration) % 100 < 58 ? "Kuda" : "GTBank";
+}
+function seedTimeFor(t) {
+  const h = seedHash(t.narration + "|" + t.date);
+  let hour;
+  if (t.category === "salary") hour = 8;
+  else if (t.category === "rent") hour = 9;
+  else if (t.category === "bills") hour = 19 + (h % 3);
+  else if (t.category === "data") hour = 12 + (h % 3);
+  else if (t.category === "family") hour = 10 + (h % 3);
+  else if (t.category === "groceries") hour = 16 + (h % 4);
+  else if (t.category === "transport") hour = h % 3 === 0 ? 17 + (h % 2) : 7 + (h % 2);
+  else if (t.category === "food") hour = h % 2 === 0 ? 12 + (h % 3) : 19 + (h % 2);
+  else if (t.category === "fun") hour = 15 + (h % 6);
+  else if (t.category === "work" || t.category === "sales") hour = 9 + (h % 8);
+  else hour = 10 + (h % 8);
+  const minute = [3, 7, 12, 18, 24, 31, 37, 43, 49, 56][h % 10];
+  return String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
+}
+function decorateSeedTxn(t) {
+  return Object.assign({}, t, {
+    bank: t.bank || seedBankFor(t),
+    time: t.time || seedTimeFor(t)
+  });
+}
 
 function isoDate(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -832,16 +1089,16 @@ function seedHistoryTxns(salaryKobo, paydayDay) {
   const out = [];
   SEED_HISTORY_CYCLES.forEach((cycle, i) => {
     const sal = new Date(last.getFullYear(), last.getMonth() - (SEED_HISTORY_CYCLES.length - i), paydayDay);
-    out.push({ date: isoDate(sal), narration: "Salary — ALPHA LTD", amount: salaryKobo, type: "credit", category: "salary" });
+    out.push(decorateSeedTxn({ date: isoDate(sal), narration: "Salary — ALPHA LTD", amount: salaryKobo, type: "credit", category: "salary" }));
     const fixed = [
       { date: isoDate(new Date(sal.getFullYear(), sal.getMonth(), 30)), narration: "DSTV subscription", amount: round100(1200000), type: "debit", category: "bills" },
       { date: isoDate(new Date(sal.getFullYear(), sal.getMonth() + 1, 1)), narration: "Rent — landlord", amount: round100(12000000), type: "debit", category: "rent" },
       { date: isoDate(new Date(sal.getFullYear(), sal.getMonth() + 1, 3)), narration: "MTN — data bundle", amount: round100(1000000), type: "debit", category: "data" }
-    ];
+    ].map(decorateSeedTxn);
     let spent = fixed.reduce((a, t) => a + t.amount, 0);
     const items = cycle.map(([off, narration, amount, category]) => {
       const d = new Date(sal.getFullYear(), sal.getMonth(), sal.getDate() + off);
-      return { date: isoDate(d), narration, amount: round100(amount), type: "debit", category };
+      return decorateSeedTxn({ date: isoDate(d), narration, amount: round100(amount), type: "debit", category });
     });
     spent += items.reduce((a, t) => a + t.amount, 0);
     // Each cycle spends what came in: the last item absorbs any rounding.
@@ -853,12 +1110,14 @@ function seedHistoryTxns(salaryKobo, paydayDay) {
 function seedSalaryTxns(salaryKobo, paydayDay) {
   const pd = lastPaydayDate(paydayDay, today);
   const txns = seedHistoryTxns(salaryKobo, paydayDay)
-    .concat([{ date: isoDate(pd), narration: "Salary — ALPHA LTD", amount: salaryKobo, type: "credit", category: "salary" }])
-    .concat(SEED_SPEND);
-  txns.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    .concat([decorateSeedTxn({ date: isoDate(pd), narration: "Salary — ALPHA LTD", amount: salaryKobo, type: "credit", category: "salary" })])
+    .concat(SEED_SPEND.map(decorateSeedTxn));
+  txns.sort((a, b) => a.date === b.date
+    ? String(a.time || "").localeCompare(String(b.time || ""))
+    : a.date < b.date ? -1 : 1);
   return txns;
 }
-function seedIrregularTxns() { return SEED_IRREGULAR.slice(); }
+function seedIrregularTxns() { return SEED_IRREGULAR.map(decorateSeedTxn); }
 function seedForIncome(inc) {
   return inc.mode === "irregular" ? seedIrregularTxns() : seedSalaryTxns(inc.salaryKobo, inc.payday);
 }
@@ -994,18 +1253,23 @@ function reconcileBanks() {
   if (sum !== total) banks[0].balanceKobo += (total - sum);
   LS.set("banks", banks);
 }
-function deductFromBanks(amountKobo) {
+function deductFromBank(bankName, amountKobo) {
+  if (!banks.length) return;
+  const chosen = banks.find(b => b.name === bankName) || banks[0];
+  const ordered = [chosen].concat(banks.filter(b => b !== chosen));
   let left = amountKobo;
-  for (const b of banks) {
+  for (const b of ordered) {
     if (left <= 0) break;
-    const take = Math.min(b.balanceKobo, left);
+    const take = Math.min(Math.max(0, b.balanceKobo), left);
     b.balanceKobo -= take; left -= take;
   }
+  if (left > 0) chosen.balanceKobo -= left;
   LS.set("banks", banks);
 }
-function addToBanks(amountKobo) {
+function addToBank(bankName, amountKobo) {
   if (!banks.length) return;
-  banks[0].balanceKobo += amountKobo;
+  const chosen = banks.find(b => b.name === bankName) || banks[0];
+  chosen.balanceKobo += amountKobo;
   LS.set("banks", banks);
 }
 function firstName() {
@@ -1036,6 +1300,7 @@ function showApp(tab) {
   window.scrollTo(0, 0);
 }
 function switchTab(tab) {
+  document.getElementById("paneHistory").classList.add("hidden");
   ["today", "chat", "more"].forEach(t => {
     const cap = t.charAt(0).toUpperCase() + t.slice(1);
     document.getElementById("pane" + cap).classList.toggle("hidden", tab !== t);
@@ -1085,6 +1350,229 @@ function openIncomeStep(mode) {
   showOnboarding("stepIncome");
 }
 
+// ---- Slide-in menu ----
+function earnLabel() {
+  return income.mode === "salary" ? "Monthly salary"
+    : income.mode === "average" ? "Average income" : "Money as it comes in";
+}
+function renderMenu() {
+  const name = account && account.name ? account.name : firstName();
+  const email = account && account.email ? account.email : "Not recorded";
+  document.getElementById("menuAvatar").textContent = (name || "T").charAt(0).toUpperCase();
+  document.getElementById("menuName").textContent = name;
+  document.getElementById("menuEmail").textContent = email;
+  document.getElementById("menuHome").classList.toggle("hidden", menuPanel !== "home");
+  ["profile", "account", "settings"].forEach(panel => {
+    const cap = panel.charAt(0).toUpperCase() + panel.slice(1);
+    document.getElementById("menuPanel" + cap).classList.toggle("hidden", menuPanel !== panel);
+  });
+
+  document.getElementById("profilePanelContent").innerHTML =
+    '<label for="profileNameInput">Your name</label>' +
+    '<input type="text" id="profileNameInput" maxlength="40" autocomplete="name" value="' + escapeHtml(name) + '">' +
+    '<button class="btn" type="button" data-menu-action="save-profile">Save name</button>' +
+    '<p class="drawer-note hidden" id="profileSavedNote">Saved.</p>' +
+    '<div style="margin-top:22px">' +
+      '<div class="drawer-detail"><span>Email</span><b>' + escapeHtml(email) + '</b></div>' +
+      '<div class="drawer-detail"><span>How money comes in</span><b>' + earnLabel() + '</b></div>' +
+      '<div class="drawer-detail"><span>Connected banks</span><b>' + (banks.length ? banks.map(b => escapeHtml(b.name)).join(", ") : "None yet") + '</b></div>' +
+    '</div>';
+
+  const bankRows = banks.length
+    ? banks.map(b =>
+        '<div class="drawer-detail"><span>' + escapeHtml(b.name) + '</span><b>' +
+        (balanceHidden ? "••••••" : "₦" + naira(b.balanceKobo)) + '</b></div>').join("")
+    : '<p class="lede">No bank connected yet.</p>';
+  document.getElementById("accountPanelContent").innerHTML =
+    '<div>' + bankRows +
+      '<div class="drawer-detail"><span>How money comes in</span><b>' + earnLabel() + '</b></div>' +
+    '</div>' +
+    '<button class="btn ghost" type="button" data-menu-action="manage-banks">Manage banks</button>' +
+    '<button class="btn ghost" type="button" data-menu-action="add-bank" style="margin-top:10px">Add a bank</button>' +
+    '<button class="btn ghost" type="button" data-menu-action="change-earn" style="margin-top:10px">Change how I earn</button>';
+
+  const chartOptions = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["year", "Year"]]
+    .map(([value, label]) => '<option value="' + value + '"' + (chartPeriod === value ? " selected" : "") + '>' + label + '</option>').join("");
+  const historyOptions = [["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"], ["yearly", "Yearly"]]
+    .map(([value, label]) => '<option value="' + value + '"' + (historyPeriod === value ? " selected" : "") + '>' + label + '</option>').join("");
+  document.getElementById("settingsPanelContent").innerHTML =
+    '<div class="setting-row"><div><b>Hide balance</b><small>Keep balance amounts dotted until you show them.</small></div>' +
+      '<label class="switch" aria-label="Hide balance"><input type="checkbox" id="settingHideBalance"' + (balanceHidden ? " checked" : "") + '><span class="track"></span></label></div>' +
+    '<label for="settingChartPeriod">Money chart opens on</label>' +
+    '<select id="settingChartPeriod">' + chartOptions + '</select>' +
+    '<label for="settingHistoryPeriod">Transaction history opens on</label>' +
+    '<select id="settingHistoryPeriod">' + historyOptions + '</select>';
+}
+function openMenu() {
+  menuOpen = true;
+  menuPanel = "home";
+  renderMenu();
+  document.getElementById("menuDrawer").classList.add("open");
+  document.getElementById("menuBackdrop").classList.add("open");
+  document.getElementById("menuDrawer").setAttribute("aria-hidden", "false");
+  document.getElementById("menuBtn").setAttribute("aria-expanded", "true");
+  document.body.classList.add("menu-open");
+}
+function closeMenu() {
+  menuOpen = false;
+  document.getElementById("menuDrawer").classList.remove("open");
+  document.getElementById("menuBackdrop").classList.remove("open");
+  document.getElementById("menuDrawer").setAttribute("aria-hidden", "true");
+  document.getElementById("menuBtn").setAttribute("aria-expanded", "false");
+  document.body.classList.remove("menu-open");
+}
+function showMenuPanel(panel) {
+  menuPanel = panel;
+  renderMenu();
+  const body = panel === "home" ? document.getElementById("menuHome")
+    : document.getElementById("menuPanel" + panel.charAt(0).toUpperCase() + panel.slice(1));
+  if (body) body.scrollTop = 0;
+}
+
+// ---- Transaction history page ----
+const UNKNOWN_BANK = "__unknown";
+function txnBankKey(t) { return t && t.bank ? t.bank : UNKNOWN_BANK; }
+function historyBankLabel(name) { return name === UNKNOWN_BANK ? "Bank not recorded" : name; }
+function historyBankOptions() {
+  const names = [];
+  banks.forEach(b => { if (!names.includes(b.name)) names.push(b.name); });
+  transactions.forEach(t => {
+    const name = txnBankKey(t);
+    if (!names.includes(name)) names.push(name);
+  });
+  return names;
+}
+function formatTxnTime(time) {
+  if (!time || !/^\d{2}:\d{2}$/.test(time)) return "";
+  const parts = time.split(":").map(Number);
+  const hour = parts[0], minute = parts[1];
+  if (hour > 23 || minute > 59) return "";
+  const suffix = hour >= 12 ? "pm" : "am";
+  const shownHour = hour % 12 || 12;
+  return shownHour + ":" + String(minute).padStart(2, "0") + suffix;
+}
+function txnMeta(t) {
+  const d = new Date(t.date + "T00:00:00");
+  const date = isNaN(d.getTime()) ? t.date
+    : d.getDate() + " " + monthNames[d.getMonth()] + " " + d.getFullYear();
+  const time = formatTxnTime(t.time);
+  return historyBankLabel(txnBankKey(t)) + " · " + date + (time ? " · " + time : "");
+}
+function sortedTransactions(list) {
+  return list.map((t, index) => ({ t, index })).sort((a, b) => {
+    if (a.t.date !== b.t.date) return a.t.date < b.t.date ? 1 : -1;
+    const timeA = /^\d{2}:\d{2}$/.test(a.t.time || "") ? a.t.time : "";
+    const timeB = /^\d{2}:\d{2}$/.test(b.t.time || "") ? b.t.time : "";
+    if (timeA !== timeB) return timeA < timeB ? 1 : -1;
+    return b.index - a.index;
+  }).map(x => x.t);
+}
+function historyRange(period) {
+  const startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (period === "daily") {
+    return {
+      from: isoDate(startToday), to: isoDate(startToday),
+      label: "Today · " + startToday.getDate() + " " + monthNames[startToday.getMonth()] + " " + startToday.getFullYear()
+    };
+  }
+  if (period === "weekly") {
+    const from = new Date(startToday.getFullYear(), startToday.getMonth(), startToday.getDate() - 6);
+    const fromLabel = from.getDate() + " " + monthNames[from.getMonth()] +
+      (from.getFullYear() !== startToday.getFullYear() ? " " + from.getFullYear() : "");
+    return {
+      from: isoDate(from), to: isoDate(startToday),
+      label: "Last 7 days · " + fromLabel + " – " + startToday.getDate() + " " +
+        monthNames[startToday.getMonth()] + " " + startToday.getFullYear()
+    };
+  }
+  if (period === "monthly") {
+    const first = new Date(today.getFullYear(), today.getMonth(), 1);
+    const last = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    return {
+      from: isoDate(first), to: isoDate(last),
+      label: monthNamesFull[today.getMonth()] + " " + today.getFullYear()
+    };
+  }
+  return {
+    from: today.getFullYear() + "-01-01", to: today.getFullYear() + "-12-31",
+    label: String(today.getFullYear())
+  };
+}
+function renderHistory() {
+  const options = historyBankOptions();
+  const effective = historyBankSelection === null
+    ? options.slice()
+    : historyBankSelection.filter(name => options.includes(name));
+  const bankBtn = document.getElementById("historyBankBtn");
+  const panel = document.getElementById("historyBankPanel");
+  document.getElementById("historyBankLabel").textContent = historyBankSelection === null
+    ? "All banks"
+    : effective.length === 0 ? "No banks"
+    : effective.length <= 2 ? effective.map(historyBankLabel).join(" + ")
+    : effective.length + " banks";
+  bankBtn.setAttribute("aria-expanded", historyBankPanelOpen ? "true" : "false");
+  panel.classList.toggle("hidden", !historyBankPanelOpen);
+  panel.innerHTML =
+    '<label class="history-bank-option all"><input type="checkbox" data-history-all' +
+      (historyBankSelection === null ? " checked" : "") + '><span>All banks</span></label>' +
+    options.map(name =>
+      '<label class="history-bank-option"><input type="checkbox" data-history-bank="' + escapeHtml(name) + '"' +
+      (effective.includes(name) ? " checked" : "") + '><span>' + escapeHtml(historyBankLabel(name)) + '</span></label>'
+    ).join("");
+
+  document.querySelectorAll("#historyPeriodChips .chip").forEach(chip =>
+    chip.classList.toggle("on", chip.dataset.period === historyPeriod));
+  const range = historyRange(historyPeriod);
+  document.getElementById("historyPeriodLabel").textContent = range.label;
+  const filtered = sortedTransactions(transactions.filter(t =>
+    t.date >= range.from && t.date <= range.to && effective.includes(txnBankKey(t))));
+  let totalIn = 0, totalOut = 0;
+  filtered.forEach(t => {
+    if (t.type === "credit") totalIn += t.amount; else totalOut += t.amount;
+  });
+  document.getElementById("historyTotalIn").textContent = "₦" + naira(totalIn);
+  document.getElementById("historyTotalOut").textContent = "₦" + naira(totalOut);
+  document.getElementById("historyCount").textContent = filtered.length +
+    (filtered.length === 1 ? " transaction" : " transactions") +
+    (historyBankSelection === null ? " · all banks" : effective.length ? " · " + effective.map(historyBankLabel).join(", ") : " · no banks picked");
+  const list = document.getElementById("historyList");
+  list.innerHTML = filtered.map(t =>
+    '<div class="txn"><div><div class="what">' + escapeHtml(t.narration) + '</div>' +
+    '<div class="when">' + escapeHtml(txnMeta(t)) + '</div>' +
+    '<span class="cat">' + escapeHtml(CAT_LABELS[t.category] || t.category) + '</span></div>' +
+    '<div class="amt ' + t.type + '">' + (t.type === "credit" ? "+ ₦" : "− ₦") + naira(t.amount) + '</div></div>'
+  ).join("");
+  document.getElementById("historyEmpty").classList.toggle("hidden", filtered.length > 0);
+}
+function openHistory() {
+  if (document.getElementById("paneHistory").classList.contains("hidden")) {
+    historyReturnTab = !document.getElementById("paneChat").classList.contains("hidden") ? "chat"
+      : !document.getElementById("paneMore").classList.contains("hidden") ? "more" : "today";
+  }
+  ["paneToday", "paneChat", "paneMore"].forEach(id =>
+    document.getElementById(id).classList.add("hidden"));
+  document.getElementById("paneHistory").classList.remove("hidden");
+  ["today", "chat", "more"].forEach(t => {
+    const cap = t.charAt(0).toUpperCase() + t.slice(1);
+    document.getElementById("tab" + cap).classList.toggle("on", t === "today");
+  });
+  renderHistory();
+  window.scrollTo(0, 0);
+}
+function closeHistory() {
+  historyBankPanelOpen = false;
+  switchTab(historyReturnTab);
+  window.scrollTo(0, 0);
+}
+function renderFormBanks() {
+  const select = document.getElementById("formBankSelect");
+  const previous = select.value;
+  select.innerHTML = banks.map(b =>
+    '<option value="' + escapeHtml(b.name) + '">' + escapeHtml(b.name) + '</option>').join("");
+  select.value = banks.some(b => b.name === previous) ? previous : (banks[0] ? banks[0].name : "");
+  select.disabled = !banks.length;
+}
+
 // ---- Today render ----
 function render() {
   const s = compute();
@@ -1121,6 +1609,8 @@ function render() {
   ).join("");
   renderMyBanks(s);
   renderChart();
+  renderFormBanks();
+  renderHistory();
 
   const meta = document.getElementById("heroMeta");
   if (s.mode === "salary") {
@@ -1155,20 +1645,16 @@ function render() {
 
   const list = document.getElementById("txnList");
   list.innerHTML = "";
-  const ordered = [...transactions].reverse();
-  const shown = showAllTxns ? ordered : ordered.slice(0, 4);
-  shown.forEach(t => {
-    const d = new Date(t.date + "T00:00:00");
+  sortedTransactions(transactions).slice(0, 4).forEach(t => {
     const div = document.createElement("div");
     div.className = "txn";
     div.innerHTML =
       '<div><div class="what">' + escapeHtml(t.narration) + '</div>' +
-      '<div class="when">' + d.getDate() + " " + monthNames[d.getMonth()] + '</div>' +
-      '<span class="cat">' + (CAT_LABELS[t.category] || t.category) + '</span></div>' +
+      '<div class="when">' + escapeHtml(txnMeta(t)) + '</div>' +
+      '<span class="cat">' + escapeHtml(CAT_LABELS[t.category] || t.category) + '</span></div>' +
       '<div class="amt ' + t.type + '">' + (t.type === "credit" ? "+ ₦" : "− ₦") + naira(t.amount) + '</div>';
     list.appendChild(div);
   });
-  document.getElementById("txnToggle").textContent = showAllTxns ? "Show less" : "View all";
 
   const bl = document.getElementById("bankLine");
   bl.innerHTML = banks.map(b => escapeHtml(b.name)).join(" + ") + " connected · <button type='button' id='bankManage'>Manage banks</button>";
@@ -2280,7 +2766,66 @@ document.getElementById("bankBack").addEventListener("click", () => showApp("tod
 document.getElementById("noBankBtn").addEventListener("click", () => openBankStep("connect"));
 
 // ---- App wiring ----
+document.getElementById("menuBtn").addEventListener("click", openMenu);
+document.getElementById("menuClose").addEventListener("click", closeMenu);
+document.getElementById("menuBackdrop").addEventListener("click", closeMenu);
+document.getElementById("menuDrawer").addEventListener("click", e => {
+  const panelBtn = e.target.closest("[data-menu-panel]");
+  if (panelBtn) { showMenuPanel(panelBtn.dataset.menuPanel); return; }
+  if (e.target.closest("[data-menu-back]")) { showMenuPanel("home"); return; }
+  const actionBtn = e.target.closest("[data-menu-action]");
+  if (!actionBtn) return;
+  const action = actionBtn.dataset.menuAction;
+  if (action === "save-profile") {
+    const input = document.getElementById("profileNameInput");
+    const name = input.value.trim();
+    if (!name) { input.focus(); return; }
+    account = Object.assign({}, account || {}, { name });
+    LS.set("account", account);
+    render();
+    renderMenu();
+    const note = document.getElementById("profileSavedNote");
+    if (note) note.classList.remove("hidden");
+  } else if (action === "manage-banks") {
+    closeMenu();
+    switchTab("more");
+    document.getElementById("banksSection").scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (action === "add-bank") {
+    closeMenu();
+    openBankStep("add");
+  } else if (action === "change-earn") {
+    closeMenu();
+    openIncomeStep("change");
+  } else if (action === "history") {
+    closeMenu();
+    openHistory();
+  }
+});
+document.getElementById("menuDrawer").addEventListener("change", e => {
+  if (e.target.id === "settingHideBalance") {
+    balanceHidden = e.target.checked;
+    LS.set("hideBalance", balanceHidden);
+    render();
+  } else if (e.target.id === "settingChartPeriod") {
+    chartPeriod = e.target.value;
+    LS.set("chartPeriod", chartPeriod);
+    renderChart();
+  } else if (e.target.id === "settingHistoryPeriod") {
+    historyPeriod = e.target.value;
+    LS.set("historyPeriod", historyPeriod);
+    renderHistory();
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (menuOpen) closeMenu();
+  if (historyBankPanelOpen) {
+    historyBankPanelOpen = false;
+    renderHistory();
+  }
+});
 document.getElementById("logoutBtn").addEventListener("click", () => {
+  closeMenu();
   LS.set("session", false);
   showOnboarding("stepLogin");
 });
@@ -2294,15 +2839,47 @@ document.querySelectorAll("#chartChips .chip").forEach(chip => {
 
 document.getElementById("eyeBtn").addEventListener("click", () => {
   balanceHidden = !balanceHidden;
+  LS.set("hideBalance", balanceHidden);
   render();
 });
 document.getElementById("bankDropBtn").addEventListener("click", () => {
   bankDropOpen = !bankDropOpen;
   render();
 });
-document.getElementById("txnToggle").addEventListener("click", () => {
-  showAllTxns = !showAllTxns;
-  render();
+document.getElementById("txnToggle").addEventListener("click", openHistory);
+document.getElementById("historyBack").addEventListener("click", closeHistory);
+document.getElementById("historyBankBtn").addEventListener("click", () => {
+  historyBankPanelOpen = !historyBankPanelOpen;
+  renderHistory();
+});
+document.getElementById("historyBankPanel").addEventListener("change", e => {
+  const options = historyBankOptions();
+  if (e.target.hasAttribute("data-history-all")) {
+    historyBankSelection = e.target.checked ? null : [];
+  } else if (e.target.hasAttribute("data-history-bank")) {
+    const name = e.target.getAttribute("data-history-bank");
+    let effective = historyBankSelection === null ? options.slice() : historyBankSelection.slice();
+    effective = e.target.checked
+      ? Array.from(new Set(effective.concat(name)))
+      : effective.filter(n => n !== name);
+    historyBankSelection = effective.length === options.length ? null : effective;
+  } else {
+    return;
+  }
+  renderHistory();
+});
+document.addEventListener("click", e => {
+  if (!historyBankPanelOpen) return;
+  if (!e.target.closest(".history-filter")) {
+    historyBankPanelOpen = false;
+    renderHistory();
+  }
+});
+document.querySelectorAll("#historyPeriodChips .chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    historyPeriod = chip.dataset.period;
+    renderHistory();
+  });
 });
 document.getElementById("actAsk").addEventListener("click", () => switchTab("chat"));
 document.getElementById("actAdd").addEventListener("click", () => {
@@ -2310,9 +2887,7 @@ document.getElementById("actAdd").addEventListener("click", () => {
   document.getElementById("addSection").scrollIntoView({ behavior: "smooth", block: "start" });
   setTimeout(() => document.getElementById("newAmount").focus(), 400);
 });
-document.getElementById("actTxns").addEventListener("click", () => {
-  document.getElementById("txnSection").scrollIntoView({ behavior: "smooth", block: "start" });
-});
+document.getElementById("actTxns").addEventListener("click", openHistory);
 document.getElementById("actBank").addEventListener("click", () => {
   switchTab("more");
   document.getElementById("banksSection").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -2341,12 +2916,11 @@ document.querySelectorAll("#ioChips .chip").forEach(chip => {
     pendingSpend = null;
   });
 });
-document.querySelectorAll("#catChips .chip").forEach(chip => {
-  chip.addEventListener("click", () => {
-    document.querySelectorAll("#catChips .chip").forEach(c => c.classList.remove("on"));
-    chip.classList.add("on");
-    selectedCat = chip.dataset.cat;
-  });
+document.getElementById("catSelect").addEventListener("change", e => {
+  selectedCat = e.target.value;
+});
+document.getElementById("formBankSelect").addEventListener("change", e => {
+  if (pendingSpend) pendingSpend.bank = e.target.value;
 });
 document.querySelectorAll("#inCatChips .chip").forEach(chip => {
   chip.addEventListener("click", () => {
@@ -2359,83 +2933,6 @@ document.querySelectorAll("#quickChips .chip").forEach(chip => {
   chip.addEventListener("click", () => {
     document.getElementById("newAmount").value = chip.dataset.amount;
   });
-});
-
-// ---- Cash by voice ----
-// Speak a cash spend ("five thousand naira for food") and Padi fills in the
-// amount and category. Typing always works too — voice is a shortcut, not
-// the only way in. Works on phones that support voice input; where it is not
-// supported, the note says so and typing stays.
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-function wordNumber(phrase) {
-  const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
-  let current = 0;
-  phrase.split(/\s+/).forEach(w => {
-    if (w === "hundred") current = (current || 1) * 100;
-    else if (NUM[w] !== undefined) current += NUM[w];
-  });
-  return current;
-}
-function parseSpokenAmount(cleaned) {
-  const mK = cleaned.match(/(\d+(?:\.\d+)?)\s*k\b/);
-  if (mK) return parseFloat(mK[1]) * 1000;
-  const mTh = cleaned.match(/(\d+(?:\.\d+)?)\s*thousand/);
-  if (mTh) return parseFloat(mTh[1]) * 1000;
-  const mNum = cleaned.match(/\d+(?:\.\d+)?/);
-  if (mNum) return parseFloat(mNum[0]);
-  const WP = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)";
-  const mW = cleaned.match(new RegExp("(" + WP + "(?:\\s+" + WP + ")*)\\s+thousand"));
-  if (mW) {
-    let v = wordNumber(mW[1]) * 1000;
-    const rest = cleaned.slice(mW.index + mW[0].length);
-    const mRest = rest.match(new RegExp("^\\s+(" + WP + "(?:\\s+" + WP + ")*)\\s+hundred\\b"));
-    if (mRest) v += wordNumber(mRest[1]) * 100;
-    return v;
-  }
-  const mH = cleaned.match(new RegExp("(" + WP + "(?:\\s+" + WP + ")*)\\s+hundred\\b"));
-  if (mH) return wordNumber(mH[1]) * 100;
-  const mS = cleaned.match(new RegExp("\\b(" + WP + ")\\b"));
-  if (mS) return wordNumber(mS[1]);
-  return null;
-}
-function parseVoiceSpend(text) {
-  const cleaned = text.toLowerCase().replace(/,/g, " ").replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
-  const amount = parseSpokenAmount(cleaned);
-  const cat = detectCategory(" " + cleaned + " ") || "food";
-  let what = cleaned
-    .replace(/(\d+(?:\.\d+)?)\s*(k|thousand)?/g, "")
-    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|naira|for|spent|spend|paid|pay|buy|bought|cash|on)\b/g, "")
-    .replace(/\s+/g, " ").trim();
-  if (!what) what = CAT_LABELS[cat] || cat;
-  return { amount, cat, what };
-}
-document.getElementById("voiceBtn").addEventListener("click", () => {
-  const note = document.getElementById("voiceNote");
-  if (!SR) {
-    note.textContent = "Voice is not available on this phone or browser — just type the amount below.";
-    return;
-  }
-  const rec = new SR();
-  rec.lang = "en-NG";
-  rec.interimResults = false;
-  rec.maxAlternatives = 1;
-  note.textContent = "Listening… say something like “five thousand naira for food”.";
-  rec.onresult = e => {
-    const heard = e.results[0][0].transcript;
-    const parsed = parseVoiceSpend(heard);
-    if (parsed.amount) {
-      document.getElementById("newAmount").value = parsed.amount;
-      document.getElementById("newWhat").value = parsed.what;
-      const chip = document.querySelector('#catChips .chip[data-cat="' + parsed.cat + '"]') ||
-        document.querySelector('#catChips .chip[data-cat="other"]');
-      if (chip) chip.click();
-      note.textContent = "Heard: “" + heard + "” — check the amount and tap Check this spend.";
-    } else {
-      note.textContent = "Heard: “" + heard + "” — but no amount in there. Try again, like “five thousand naira for food”.";
-    }
-  };
-  rec.onerror = () => { note.textContent = "Voice did not work that time — just type the amount below."; };
-  try { rec.start(); } catch (err) { note.textContent = "Voice is not available right now — just type the amount below."; }
 });
 
 // Check before you spend: Padi analyses the spend first, then you choose
@@ -2455,7 +2952,7 @@ document.getElementById("checkBtn").addEventListener("click", () => {
   }
   confirm.className = "confirm";
   const res = analyseSpend(amount);
-  pendingSpend = { what, amount, cat: selectedCat };
+  pendingSpend = { what, amount, cat: selectedCat, bank: document.getElementById("formBankSelect").value };
   let html = res.message;
   const days = bigBuyDays(amount, compute());
   if (days >= 3) {
@@ -2471,9 +2968,18 @@ document.getElementById("checkBtn").addEventListener("click", () => {
 });
 document.getElementById("logSpendBtn").addEventListener("click", () => {
   if (!pendingSpend) return;
-  const iso = today.toISOString().slice(0, 10);
-  transactions.push({ date: iso, narration: pendingSpend.what, amount: Math.round(pendingSpend.amount * 100), type: "debit", category: pendingSpend.cat });
-  deductFromBanks(Math.round(pendingSpend.amount * 100));
+  const now = new Date();
+  const bankName = pendingSpend.bank || document.getElementById("formBankSelect").value;
+  transactions.push({
+    date: isoDate(now),
+    time: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"),
+    bank: bankName,
+    narration: pendingSpend.what,
+    amount: Math.round(pendingSpend.amount * 100),
+    type: "debit",
+    category: pendingSpend.cat
+  });
+  deductFromBank(bankName, Math.round(pendingSpend.amount * 100));
   LS.set("txns", transactions);
   const confirm = document.getElementById("addConfirm");
   const s = compute();
@@ -2501,9 +3007,18 @@ document.getElementById("addInBtn").addEventListener("click", () => {
     confirm.textContent = "Tell Padi what the money is and how much — both boxes, please.";
     return;
   }
-  const iso = today.toISOString().slice(0, 10);
-  transactions.push({ date: iso, narration: what, amount: Math.round(amount * 100), type: "credit", category: selectedInCat });
-  addToBanks(Math.round(amount * 100));
+  const now = new Date();
+  const bankName = document.getElementById("formBankSelect").value;
+  transactions.push({
+    date: isoDate(now),
+    time: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"),
+    bank: bankName,
+    narration: what,
+    amount: Math.round(amount * 100),
+    type: "credit",
+    category: selectedInCat
+  });
+  addToBank(bankName, Math.round(amount * 100));
   LS.set("txns", transactions);
   const s = compute();
   confirm.className = "confirm show";
