@@ -1011,6 +1011,7 @@ function renderSaveAlert() {
 // from your real history: rent and bills from what repeats every month, the
 // savings target is 10% of the salary.
 function splitHtml() {
+  const A = v => balanceHidden ? "••••••" : "₦" + fmt(v);
   const est = monthlyEstimates();
   const salary = income.salaryKobo ? income.salaryKobo / 100 : 0;
   if (!salary) return "";
@@ -1020,12 +1021,12 @@ function splitHtml() {
   const left = salary - rent - bills - save;
   const payday = nextPayday(today);
   let html = "<h2 style=\"font-size:18px\">When your salary lands</h2>" +
-    "<p class=\"lede\" style=\"margin-bottom:4px\">₦" + fmt(salary) + " on " + payday.getDate() + " " + monthNames[payday.getMonth()] + " — set aside first, spend what is left.</p>";
-  html += "<div class=\"an-row\"><div><div class=\"an-what\">Rent</div><div class=\"an-sub\">From what repeats every month</div></div><div class=\"an-amt\">₦" + fmt(rent) + "</div></div>";
-  html += "<div class=\"an-row\"><div><div class=\"an-what\">Bills</div><div class=\"an-sub\">From what repeats every month</div></div><div class=\"an-amt\">₦" + fmt(bills) + "</div></div>";
-  html += "<div class=\"an-row\"><div><div class=\"an-what\">Savings</div><div class=\"an-sub\">10% of your salary</div></div><div class=\"an-amt\">₦" + fmt(save) + "</div></div>";
-  html += "<div class=\"an-row\"><div><div class=\"an-what\">Left to spend</div><div class=\"an-sub\">Safe to spend until the next payday</div></div><div class=\"an-amt\">₦" + fmt(left) + "</div></div>";
-  html += "<p class=\"an-obs\"><b>Padi's take:</b> " + (left >= 0 ? "Once rent, bills and savings are set aside, ₦" + fmt(left) + " is yours to spend — about ₦" + fmt(left / 30) + " a day." : "Rent, bills and savings add up to more than your salary. Something has to give — start with the savings target.") + "</p>";
+    "<p class=\"lede\" style=\"margin-bottom:4px\">" + A(salary) + " on " + payday.getDate() + " " + monthNames[payday.getMonth()] + " — set aside first, spend what is left.</p>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Rent</div><div class=\"an-sub\">From what repeats every month</div></div><div class=\"an-amt\">" + A(rent) + "</div></div>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Bills</div><div class=\"an-sub\">From what repeats every month</div></div><div class=\"an-amt\">" + A(bills) + "</div></div>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Savings</div><div class=\"an-sub\">10% of your salary</div></div><div class=\"an-amt\">" + A(save) + "</div></div>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Left to spend</div><div class=\"an-sub\">Safe to spend until the next payday</div></div><div class=\"an-amt\">" + A(left) + "</div></div>";
+  html += "<p class=\"an-obs\"><b>Padi's take:</b> " + (left >= 0 ? "Once rent, bills and savings are set aside, " + A(left) + " is yours to spend — about " + A(left / 30) + " a day." : "Rent, bills and savings add up to more than your salary. Something has to give — start with the savings target.") + "</p>";
   return html;
 }
 function renderSplit() {
