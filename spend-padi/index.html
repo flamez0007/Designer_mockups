@@ -205,7 +205,8 @@
   }
   .msg.typing { color: #8EA6CC; font-style: italic; }
   .msg b { font-weight: 800; }
-  .msgTime { font-size: 11px; color: #8EA6CC; margin-top: 6px; }
+  .msgTime { font-size: 12px; color: #C7D6F0; margin-top: 6px; }
+  .msg.user .msgTime { color: rgba(255,255,255,0.9); }
   .chat-suggest { margin-top: 16px; }
   .chat-input {
     position: sticky; bottom: 74px; margin-top: 18px;
@@ -296,7 +297,9 @@
       <div id="incomeOptions">
         <button type="button" class="bank-row on" data-mode="salary"><span><b>Monthly salary</b><div class="opt-sub">Your pay lands on the same day each month.</div></span><span class="tick">✓</span></button>
         <button type="button" class="bank-row" data-mode="irregular"><span><b>Money as it comes in</b><div class="opt-sub">Work, sales, rides — money lands when it lands.</div></span><span class="tick"></span></button>
+        <button type="button" class="bank-row" data-mode="average"><span><b>Average income</b><div class="opt-sub">Padi plans from what you usually make each month.</div></span><span class="tick"></span></button>
       </div>
+      <div id="averageNote" class="secure-note hidden" style="margin-top:14px"></div>
       <div id="salaryFields">
         <div class="field-row">
           <div class="grow">
@@ -364,6 +367,7 @@
         <p class="verdict"><b id="verdictTitle"></b> <span id="verdictText"></span></p>
         <p class="meta" id="heroMeta"></p>
       </section>
+      <div id="saveAlertCard" class="card hidden" style="margin-top:14px"></div>
       <p class="earn-line" id="earnLine"></p>
 
       <div class="actions" id="actionsRow">
@@ -390,6 +394,11 @@
         <div id="analysisCard" class="card hidden" style="margin-top:14px"></div>
       </div>
 
+      <div id="trendWrap">
+        <button class="btn ghost" id="trendBtn" type="button" style="margin-top:20px">My money over time</button>
+        <div id="trendCard" class="card hidden" style="margin-top:14px"></div>
+      </div>
+
       <section id="banksSection">
         <div class="sec-head">
           <h2>My banks</h2>
@@ -397,6 +406,12 @@
         </div>
         <p class="lede" id="banksLede"></p>
         <div class="card" id="bankItems" style="padding:6px 20px"></div>
+      </section>
+
+      <section id="splitSection" class="hidden">
+        <h2>Your salary split</h2>
+        <p class="lede">When your salary lands, Padi sets some aside before you can spend it.</p>
+        <div class="card" id="splitCard" style="padding:6px 20px"></div>
       </section>
 
       <section id="addSection">
@@ -436,6 +451,8 @@
               <button type="button" class="chip small" data-amount="5000">₦5,000</button>
               <button type="button" class="chip small" data-amount="10000">₦10,000</button>
             </div>
+            <button type="button" class="btn ghost" id="voiceBtn" style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>Say it instead — tell Padi what you spent</button>
+            <p class="confirm" id="voiceNote"></p>
             <button class="btn ghost" id="checkBtn">Check this spend</button>
             <div id="preSpendCard" class="hidden" style="margin-top:16px">
               <div id="preSpendText" style="font-size:15px;line-height:1.55"></div>
