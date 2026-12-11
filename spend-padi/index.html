@@ -328,9 +328,15 @@
   .lens-chip.on { background: #2E8BFF; color: #fff; }
   .goals-strip { width: 100%; text-align: left; margin-top: 14px; padding: 13px 16px; border-radius: 16px; border: 1px solid #1D3A66; background: #10233F; color: #F2F7FF; cursor: pointer; }
   .goals-strip:active { background: #16305A; }
-  .goals-strip-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .goals-strip-top { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
   .goals-strip b { font-size: 15px; }
   .goals-strip .strip-amt { font-size: 13px; color: #A9C6F5; white-space: nowrap; }
+  .strip-add-btn {
+    flex: none; border: none; border-radius: 999px; background: #2E8BFF; color: #fff;
+    padding: 11px 16px; font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer;
+  }
+  .strip-add-btn:active { background: #1F6FE8; }
+  .strip-add-btn:focus-visible { outline: 2px solid #2E8BFF; outline-offset: 2px; }
   .goals-strip small { display: block; margin-top: 3px; color: #8EA6CC; font-size: 13px; line-height: 1.4; }
   .goal-progress { height: 8px; border-radius: 999px; background: #1D3A66; overflow: hidden; margin-top: 10px; }
   .goal-progress span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2ED3A6, #2E8BFF); }
@@ -374,18 +380,59 @@
   .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
   .sec-head h2 { margin-bottom: 6px; }
 
-  /* ---------- Quick actions ---------- */
-  .actions {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 20px;
+  /* ---------- Quick actions slider ---------- */
+  .actions { margin-top: 18px; }
+  .actions-viewport {
+    overflow: hidden; cursor: grab; touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
   }
+  .actions-viewport.dragging { cursor: grabbing; }
+  .actions-track {
+    display: flex; gap: 12px; will-change: transform;
+    transition: transform .45s cubic-bezier(.22,.75,.25,1);
+  }
+  .actions-track.no-transition { transition: none; }
   .action {
-    background: #10233F; border: 1px solid #1D3A66; border-radius: 16px;
-    padding: 14px 4px 12px; cursor: pointer; color: #F2F7FF;
-    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    flex: 0 0 min(calc(100% - 52px), 440px); min-height: 84px;
+    background: linear-gradient(145deg, #132B4F, #10233F);
+    border: 1px solid #1D3A66; border-radius: 18px;
+    padding: 15px 16px; cursor: pointer; color: #F2F7FF; text-align: left;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 8px 22px rgba(0,0,0,.16);
+    user-select: none; -webkit-user-select: none;
   }
   .action:active { background: #16305A; }
-  .action .ic { color: #5AA9FF; display: flex; }
-  .action span { font-size: 12px; font-weight: 700; line-height: 1.25; text-align: center; }
+  .action:focus-visible { outline: 2px solid #5AA9FF; outline-offset: -2px; }
+  .action .ic {
+    width: 46px; height: 46px; flex: none; border-radius: 14px;
+    background: rgba(46,139,255,.14); border: 1px solid rgba(90,169,255,.22);
+    color: #5AA9FF; display: flex; align-items: center; justify-content: center;
+  }
+  .action-copy { flex: 1; min-width: 0; }
+  .action-copy b { display: block; font-size: 16px; line-height: 1.25; }
+  .action-copy small {
+    display: block; margin-top: 3px; font-size: 13px; line-height: 1.35; color: #8EA6CC;
+  }
+  .action .chev { flex: none; color: #6E84AC; font-size: 24px; line-height: 1; }
+  .actions-dots {
+    display: flex; justify-content: center; gap: 2px; margin-top: 5px;
+  }
+  .action-dot {
+    position: relative; width: 24px; height: 20px; padding: 0;
+    border: none; background: transparent; cursor: pointer;
+  }
+  .action-dot::after {
+    content: ""; position: absolute; top: 50%; left: 50%;
+    width: 7px; height: 7px; border-radius: 999px;
+    background: #2A4A7F; transform: translate(-50%, -50%);
+    transition: width .25s ease, background .25s ease;
+  }
+  .action-dot.on::after { width: 19px; background: #2E8BFF; }
+  .action-dot:focus-visible { outline: 2px solid #5AA9FF; outline-offset: -2px; border-radius: 999px; }
+  @media (prefers-reduced-motion: reduce) {
+    .actions-track { transition: none; }
+    .action-dot::after { transition: none; }
+  }
 
   .confirm { margin-top: 14px; font-size: 14px; color: #5AA9FF; font-weight: 600; display: none; }
   .confirm.show { display: block; }
@@ -652,26 +699,40 @@
         <p class="verdict"><b id="verdictTitle"></b> <span id="verdictText"></span></p>
       </section>
       <div id="saveAlertCard" class="card hidden" style="margin-top:14px"></div>
-      <div class="actions" id="actionsRow">
-        <button class="action" id="actAsk" type="button">
-          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.4-4.1-1L3 20l1.1-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg></span>
-          <span>Ask Padi</span>
-        </button>
-        <button class="action" id="actAdd" type="button">
-          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
-          <span>Check a spend</span>
-        </button>
-        <button class="action" id="actTxns" type="button">
-          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none"/></svg></span>
-          <span>Transactions</span>
-        </button>
-        <button class="action" id="actBank" type="button">
-          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9"/><path d="M12 3l9 5H3l9-5z"/></svg></span>
-          <span>Add bank</span>
-        </button>
+      <div class="actions" id="actionsRow" role="region" aria-roledescription="carousel" aria-label="Quick actions">
+        <div class="actions-viewport" id="actionsViewport">
+          <div class="actions-track" id="actionsTrack">
+            <button class="action" id="actAsk" type="button" data-action="ask" aria-label="Ask Padi: Ask about your money">
+              <span class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.4-4.1-1L3 20l1.1-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg></span>
+              <span class="action-copy"><b>Ask Padi</b><small>Ask about your money</small></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </button>
+            <button class="action" id="actAdd" type="button" data-action="check" aria-label="Check a spend: See if it fits first">
+              <span class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
+              <span class="action-copy"><b>Check a spend</b><small>See if it fits first</small></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </button>
+            <button class="action" id="actTxns" type="button" data-action="transactions" aria-label="Transactions: Your money history">
+              <span class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none"/></svg></span>
+              <span class="action-copy"><b>Transactions</b><small>Your money history</small></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </button>
+            <button class="action" id="actBank" type="button" data-action="bank" aria-label="Add bank: Link another bank">
+              <span class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9"/><path d="M12 3l9 5H3l9-5z"/></svg></span>
+              <span class="action-copy"><b>Add bank</b><small>Link another bank</small></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+        <div class="actions-dots" id="actionsDots" aria-label="Choose a quick action">
+          <button class="action-dot on" type="button" data-action-slide="0" aria-label="Show Ask Padi" aria-current="true"></button>
+          <button class="action-dot" type="button" data-action-slide="1" aria-label="Show Check a spend"></button>
+          <button class="action-dot" type="button" data-action-slide="2" aria-label="Show Transactions"></button>
+          <button class="action-dot" type="button" data-action-slide="3" aria-label="Show Add bank"></button>
+        </div>
       </div>
 
-      <button class="goals-strip hidden" id="goalsStrip" type="button"></button>
+      <div class="goals-strip hidden" id="goalsStrip" role="button" tabindex="0" aria-label="Goals"></div>
 
       <section id="chartSection" style="margin-top:20px">
         <div class="card chart-card">
@@ -1977,7 +2038,8 @@ function renderGoalsStrip() {
   const g = nearestGoal();
   strip.classList.remove("hidden");
   if (!g) {
-    strip.innerHTML = '<div class="goals-strip-top"><b>Saving for something?</b><span class="strip-amt">Add a goal ›</span></div>' +
+    strip.innerHTML = '<div class="goals-strip-top"><b>Saving for something?</b>' +
+      '<button class="strip-add-btn" type="button" data-strip-add>Add a goal</button></div>' +
       '<small>Rent, school fees, a car — Padi keeps that money out of your safe number.</small>';
     return;
   }
@@ -2770,30 +2832,15 @@ function verdictFor(s, hideNums) {
   }
   const ratio = s.dailySafe / Math.max(1, s.dailyActual);
   if (ratio >= 1.2) {
-    if (s.mode === "irregular") {
-      return { title: "You are comfortable.", text: "At this pace your money stretches well past this week." };
-    }
-    if (s.mode === "average") {
-      return { title: "You are comfortable.", text: "At this pace your money stretches well past the end of the month." };
-    }
-    return { title: "You are comfortable.", text: "At this pace you will reach payday with money to spare." };
+    return {
+      title: "",
+      text: "You have been spending about " + N(s.dailyActual) + " a day — under your safe number of " + N(s.dailySafe) + "."
+    };
   }
   if (ratio >= 0.8) {
-    if (s.mode === "irregular") {
-      return {
-        title: "You will make it through the week — but slow down a little.",
-        text: "You have been spending about " + N(s.dailyActual) + " a day, and your safe number is " + N(s.dailySafe) + ". Keep it under that and the week is fine."
-      };
-    }
-    if (s.mode === "average") {
-      return {
-        title: "You will make it through the month — but slow down a little.",
-        text: "You have been spending about " + N(s.dailyActual) + " a day, and your safe number is " + N(s.dailySafe) + ". Keep it under that and the month is fine."
-      };
-    }
     return {
       title: "You will make it — but slow down a little.",
-      text: "You have been spending about " + N(s.dailyActual) + " a day, and your safe number is " + N(s.dailySafe) + ". Keep it under that and payday is fine."
+      text: "You have been spending about " + N(s.dailyActual) + " a day, and your safe number is " + N(s.dailySafe) + "."
     };
   }
   if (s.mode !== "salary") {
@@ -3570,7 +3617,7 @@ function padiReply(text) {
   // 8. On track / verdict
   if (hasAny(t, [" on track ", " am i doing ", " how am i doing ", " am i ok ", " am i okay ", " doing okay ", " doing ok ", " am i fine ", " how is my money ", " is my money ok "])) {
     const v = verdictFor(s);
-    return "<b>" + v.title + "</b> " + v.text;
+    return v.title ? "<b>" + v.title + "</b> " + v.text : v.text;
   }
 
   // 8b. Big buys in plain days — "how many days is a 150000 phone?" / "how much is that in days of safe spending?"
@@ -3981,16 +4028,213 @@ document.querySelectorAll("#historyPeriodChips .chip").forEach(chip => {
     renderHistory();
   });
 });
-document.getElementById("actAsk").addEventListener("click", () => switchTab("chat"));
-document.getElementById("actAdd").addEventListener("click", () => {
-  switchTab("more");
-  document.getElementById("addSection").scrollIntoView({ behavior: "smooth", block: "start" });
-  setTimeout(() => document.getElementById("newAmount").focus(), 400);
-});
-document.getElementById("actTxns").addEventListener("click", openHistory);
-document.getElementById("actBank").addEventListener("click", () => {
-  switchTab("more");
-  document.getElementById("banksSection").scrollIntoView({ behavior: "smooth", block: "start" });
+// ---- Quick-actions slider ----
+// One card is in view with the next peeking in. It advances on its own,
+// but touch, focus, an open drawer, a hidden page or reduced motion all
+// stop it — it must never slide away under someone's finger.
+const actionSlider = (() => {
+  const row = document.getElementById("actionsRow");
+  const viewport = document.getElementById("actionsViewport");
+  const track = document.getElementById("actionsTrack");
+  const dots = Array.from(document.querySelectorAll("#actionsDots .action-dot"));
+  const realCards = Array.from(track.querySelectorAll(".action"));
+  const count = realCards.length;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let index = 1; // Track position; 0 and count + 1 are loop clones.
+  let timer = null;
+  let interacting = false;
+  let focusWithin = false;
+  let drag = null;
+  let suppressClickUntil = 0;
+
+  function makeClone(card) {
+    const clone = card.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.setAttribute("aria-hidden", "true");
+    clone.setAttribute("tabindex", "-1");
+    clone.dataset.clone = "true";
+    return clone;
+  }
+  track.insertBefore(makeClone(realCards[count - 1]), realCards[0]);
+  track.appendChild(makeClone(realCards[0]));
+
+  function step() {
+    const card = track.querySelector(".action");
+    return card ? card.getBoundingClientRect().width + 12 : 0;
+  }
+  function realIndex() {
+    return ((index - 1) % count + count) % count;
+  }
+  function paint(animate) {
+    track.classList.toggle("no-transition", animate === false || reducedMotion.matches);
+    track.style.transform = "translateX(" + (-index * step()) + "px)";
+    const active = realIndex();
+    dots.forEach((dot, i) => {
+      dot.classList.toggle("on", i === active);
+      if (i === active) dot.setAttribute("aria-current", "true");
+      else dot.removeAttribute("aria-current");
+    });
+    row.dataset.activeAction = String(active);
+  }
+  function normalize() {
+    if (index === 0) index = count;
+    else if (index === count + 1) index = 1;
+    else return;
+    paint(false);
+    // Let the jump paint before transitions come back.
+    requestAnimationFrame(() => track.classList.remove("no-transition"));
+  }
+  function canAutoSlide() {
+    return !reducedMotion.matches && !document.hidden && !menuOpen &&
+      !interacting && !focusWithin && row.offsetParent !== null &&
+      !document.getElementById("paneToday").classList.contains("hidden") &&
+      !document.getElementById("viewApp").classList.contains("hidden");
+  }
+  function stop() {
+    if (timer) window.clearTimeout(timer);
+    timer = null;
+  }
+  function schedule(delay) {
+    stop();
+    if (!canAutoSlide()) return;
+    timer = window.setTimeout(() => {
+      timer = null;
+      if (!canAutoSlide()) return;
+      normalize();
+      index += 1;
+      paint(true);
+      if (reducedMotion.matches) normalize();
+      schedule(4000);
+    }, delay || 4000);
+  }
+  function goTo(real) {
+    normalize();
+    index = real + 1;
+    paint(true);
+    schedule(5000);
+  }
+
+  track.addEventListener("transitionend", e => {
+    if (e.propertyName === "transform") normalize();
+  });
+  viewport.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    normalize();
+    interacting = true;
+    stop();
+    drag = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      base: -index * step(),
+      moved: false
+    };
+    viewport.classList.add("dragging");
+    track.classList.add("no-transition");
+    try { viewport.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  viewport.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) drag.moved = true;
+    if (drag.moved) {
+      track.style.transform = "translateX(" + (drag.base + dx) + "px)";
+      e.preventDefault();
+    }
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.startX;
+    const wasDrag = drag.moved;
+    drag = null;
+    interacting = false;
+    viewport.classList.remove("dragging");
+    track.classList.remove("no-transition");
+    if (wasDrag) {
+      suppressClickUntil = Date.now() + 350;
+      if (dx <= -45) index += 1;
+      else if (dx >= 45) index -= 1;
+      index = Math.max(0, Math.min(count + 1, index));
+    }
+    paint(true);
+    if (reducedMotion.matches) normalize();
+    schedule(5000);
+  }
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+  viewport.addEventListener("click", e => {
+    if (Date.now() < suppressClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+  row.addEventListener("focusin", e => {
+    focusWithin = true;
+    stop();
+    const card = e.target.closest(".action:not([data-clone])");
+    if (card) {
+      const real = realCards.indexOf(card);
+      if (real >= 0 && real !== realIndex()) {
+        index = real + 1;
+        paint(true);
+      }
+    }
+  });
+  row.addEventListener("focusout", () => {
+    window.setTimeout(() => {
+      focusWithin = row.contains(document.activeElement);
+      if (!focusWithin) schedule(5000);
+    }, 0);
+  });
+  dots.forEach(dot => dot.addEventListener("click", () => {
+    goTo(Number(dot.dataset.actionSlide));
+  }));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stop();
+    else schedule(4000);
+  });
+  if (reducedMotion.addEventListener) {
+    reducedMotion.addEventListener("change", () => {
+      paint(false);
+      if (reducedMotion.matches) stop();
+      else schedule(4000);
+    });
+  }
+  const stateObserver = new MutationObserver(() => {
+    if (canAutoSlide()) {
+      if (!timer) schedule(4000);
+    } else {
+      stop();
+    }
+  });
+  stateObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  stateObserver.observe(document.getElementById("viewApp"), { attributes: true, attributeFilter: ["class"] });
+  stateObserver.observe(document.getElementById("paneToday"), { attributes: true, attributeFilter: ["class"] });
+  stateObserver.observe(row, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", () => paint(false));
+
+  paint(false);
+  schedule(4000);
+  return { goTo, schedule, stop, paint };
+})();
+
+document.getElementById("actionsTrack").addEventListener("click", e => {
+  const card = e.target.closest(".action");
+  if (!card) return;
+  const action = card.dataset.action;
+  if (action === "ask") {
+    switchTab("chat");
+  } else if (action === "check") {
+    switchTab("more");
+    document.getElementById("addSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => document.getElementById("newAmount").focus(), 400);
+  } else if (action === "transactions") {
+    openHistory();
+  } else if (action === "bank") {
+    switchTab("more");
+    document.getElementById("banksSection").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 });
 document.getElementById("bankAddBtn").addEventListener("click", () => openBankStep("add"));
 
@@ -4154,7 +4398,14 @@ document.querySelectorAll("#safeLensChips .lens-chip").forEach(chip => {
     render();
   });
 });
-document.getElementById("goalsStrip").addEventListener("click", openGoals);
+document.getElementById("goalsStrip").addEventListener("click", e => {
+  openGoals();
+  if (e.target.closest("[data-strip-add]")) openGoalForm(null);
+});
+document.getElementById("goalsStrip").addEventListener("keydown", e => {
+  if (e.target.closest("[data-strip-add]")) return; // the button handles its own keys
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openGoals(); }
+});
 document.getElementById("goalsMoreBtn").addEventListener("click", openGoals);
 document.getElementById("goalsMoreSummary").addEventListener("click", e => {
   if (e.target.closest("[data-goals-open]")) openGoals();
