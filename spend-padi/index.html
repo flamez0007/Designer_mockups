@@ -43,6 +43,28 @@
   }
   .error { display: none; margin-top: 14px; font-size: 14px; color: #FF7A7A; font-weight: 600; }
   .error.show { display: block; }
+  .field-error { display: none; margin-top: 7px; font-size: 13.5px; line-height: 1.45; color: #FF8A8A; font-weight: 600; }
+  .field-error.show { display: block; }
+  input.invalid { border-color: #FF7A7A; }
+  .pass-wrap { position: relative; }
+  .pass-wrap input { padding-right: 54px; }
+  .eye-btn {
+    position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+    width: 42px; height: 42px; border: none; border-radius: 10px;
+    background: transparent; color: #8EA6CC; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .eye-btn:active { background: #12294D; color: #D7E4FA; }
+  .eye-btn:focus-visible { outline: 2px solid #2E8BFF; outline-offset: 1px; }
+  .strength { display: flex; gap: 6px; margin-top: 10px; }
+  .strength span { flex: 1; height: 4px; border-radius: 999px; background: #1D3A66; }
+  .strength.weak span.on { background: #E8A33D; }
+  .strength.okay span.on { background: #2E8BFF; }
+  .strength.strong span.on { background: #2ED3A6; }
+  .pass-hint { margin-top: 7px; font-size: 13.5px; line-height: 1.45; color: #8EA6CC; }
+  .pass-hint.weak { color: #F2B45C; }
+  .pass-hint.okay { color: #7FB8FF; }
+  .pass-hint.strong { color: #5FE3C2; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .chip {
     padding: 8px 14px; font-size: 14px; font-weight: 600; border-radius: 999px;
@@ -66,6 +88,7 @@
   .onb .lede { font-size: 15px; color: #8EA6CC; margin-top: 8px; }
   .onb-form { padding-top: 10vh; }
   .onb .switch { text-align: center; margin-top: 22px; font-size: 14px; color: #8EA6CC; }
+  .onb p.switch { width: auto; height: auto; position: static; }
   .bank-row {
     display: flex; align-items: center; justify-content: space-between; width: 100%;
     padding: 16px; margin-top: 10px; background: #10233F; border: 1.5px solid #1D3A66;
@@ -447,12 +470,25 @@
       <h2>Create your account</h2>
       <p class="lede">It takes less than a minute.</p>
       <label for="suName">Your name</label>
-      <input type="text" id="suName" placeholder="e.g. Tunde" maxlength="40" autocomplete="name">
+      <input type="text" id="suName" placeholder="e.g. Tunde" maxlength="40" autocomplete="name" aria-describedby="suNameError">
+      <p class="field-error" id="suNameError" aria-live="polite"></p>
       <label for="suEmail">Email</label>
-      <input type="email" id="suEmail" placeholder="you@example.com" autocomplete="email">
+      <input type="email" id="suEmail" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="suEmailError">
+      <p class="field-error" id="suEmailError" aria-live="polite"></p>
       <label for="suPass">Password</label>
-      <input type="password" id="suPass" placeholder="Choose a password" autocomplete="new-password">
-      <p class="error" id="suError"></p>
+      <div class="pass-wrap">
+        <input type="password" id="suPass" placeholder="Choose a password" autocomplete="new-password" aria-describedby="suPassHint suPassError">
+        <button type="button" class="eye-btn" data-target="suPass" data-name="password" aria-label="Show password" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <div class="strength" id="suStrength" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p class="pass-hint" id="suPassHint" aria-live="polite">Use at least 8 characters. A mix of letters and numbers is even better.</p>
+      <p class="field-error" id="suPassError" aria-live="polite"></p>
+      <label for="suPassConfirm">Confirm password</label>
+      <div class="pass-wrap">
+        <input type="password" id="suPassConfirm" placeholder="Type it again" autocomplete="new-password" aria-describedby="suConfirmError">
+        <button type="button" class="eye-btn" data-target="suPassConfirm" data-name="confirm password" aria-label="Show confirm password" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <p class="field-error" id="suConfirmError" aria-live="polite"></p>
       <button class="btn" id="suBtn">Create account</button>
       <p class="switch">Already have an account? <button class="linkbtn" id="suToLogin">Log in</button></p>
     </div>
@@ -463,10 +499,13 @@
       <h2>Welcome back</h2>
       <p class="lede">Log in to see your money.</p>
       <label for="liEmail">Email</label>
-      <input type="email" id="liEmail" placeholder="you@example.com" autocomplete="email">
+      <input type="email" id="liEmail" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="liError">
       <label for="liPass">Password</label>
-      <input type="password" id="liPass" placeholder="Your password" autocomplete="current-password">
-      <p class="error" id="liError"></p>
+      <div class="pass-wrap">
+        <input type="password" id="liPass" placeholder="Your password" autocomplete="current-password" aria-describedby="liError">
+        <button type="button" class="eye-btn" data-target="liPass" data-name="password" aria-label="Show password" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <p class="error" id="liError" aria-live="polite"></p>
       <button class="btn" id="liBtn">Log in</button>
       <p class="switch">New here? <button class="linkbtn" id="liToSignup">Create an account</button></p>
     </div>
@@ -3301,15 +3340,113 @@ document.getElementById("welcomeLogin").addEventListener("click", () => showStep
 document.getElementById("suToLogin").addEventListener("click", () => showStep("stepLogin"));
 document.getElementById("liToSignup").addEventListener("click", () => showStep("stepSignup"));
 
-document.getElementById("suBtn").addEventListener("click", () => {
-  const name = document.getElementById("suName").value.trim();
-  const email = document.getElementById("suEmail").value.trim().toLowerCase();
+// Sign-up polish: friendly inline errors, a live strength hint, and
+// show/hide toggles. The 8-character rule is for new accounts only —
+// log-in below never applies it, so existing accounts keep working.
+function setFieldError(input, errEl, message) {
+  errEl.textContent = message;
+  errEl.classList.add("show");
+  input.classList.add("invalid");
+  input.setAttribute("aria-invalid", "true");
+}
+function clearFieldError(input, errEl) {
+  errEl.textContent = "";
+  errEl.classList.remove("show");
+  input.classList.remove("invalid");
+  input.removeAttribute("aria-invalid");
+}
+function looksLikeEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.indexOf("..") === -1;
+}
+function passwordStrength(pass) {
+  if (!pass) return { level: 0, tone: "", text: "Use at least 8 characters. A mix of letters and numbers is even better." };
+  if (pass.length < 8) return { level: 1, tone: "weak", text: "Too short — add a few more characters (at least 8)." };
+  const kinds = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(re => re.test(pass)).length;
+  if ((pass.length >= 10 && kinds >= 3) || (pass.length >= 14 && kinds >= 2) || kinds >= 4) {
+    return { level: 3, tone: "strong", text: "Strong — nice one." };
+  }
+  if (kinds >= 2) return { level: 2, tone: "okay", text: "Okay — a symbol or a few more characters makes it strong." };
+  return { level: 2, tone: "okay", text: "Okay — adding a number or symbol makes it stronger." };
+}
+function updatePasswordHint() {
   const pass = document.getElementById("suPass").value;
-  const err = document.getElementById("suError");
-  if (!name) { err.textContent = "What should Padi call you?"; err.classList.add("show"); return; }
-  if (!email || email.indexOf("@") < 1) { err.textContent = "That email does not look right — check it and try again."; err.classList.add("show"); return; }
-  if (!pass || pass.length < 4) { err.textContent = "Choose a password of at least 4 characters."; err.classList.add("show"); return; }
-  err.classList.remove("show");
+  const s = passwordStrength(pass);
+  const bar = document.getElementById("suStrength");
+  bar.className = "strength" + (s.tone ? " " + s.tone : "");
+  Array.prototype.forEach.call(bar.children, (seg, i) => seg.classList.toggle("on", i < s.level));
+  const hint = document.getElementById("suPassHint");
+  hint.textContent = s.text;
+  hint.className = "pass-hint" + (s.tone ? " " + s.tone : "");
+}
+document.querySelectorAll(".eye-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const input = document.getElementById(btn.dataset.target);
+    const showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    btn.innerHTML = showing ? EYE_OPEN : EYE_OFF;
+    btn.setAttribute("aria-label", (showing ? "Show " : "Hide ") + btn.dataset.name);
+    btn.setAttribute("aria-pressed", String(!showing));
+  });
+});
+function checkConfirm() {
+  const pass = document.getElementById("suPass");
+  const confirm = document.getElementById("suPassConfirm");
+  const err = document.getElementById("suConfirmError");
+  if (!confirm.value) { clearFieldError(confirm, err); return true; }
+  if (confirm.value !== pass.value) {
+    setFieldError(confirm, err, "Those passwords do not match — check them and try again.");
+    return false;
+  }
+  clearFieldError(confirm, err);
+  return true;
+}
+document.getElementById("suName").addEventListener("input", e => {
+  if (e.target.value.trim()) clearFieldError(e.target, document.getElementById("suNameError"));
+});
+document.getElementById("suEmail").addEventListener("input", e => {
+  if (looksLikeEmail(e.target.value.trim())) clearFieldError(e.target, document.getElementById("suEmailError"));
+});
+document.getElementById("suPass").addEventListener("input", e => {
+  updatePasswordHint();
+  if (e.target.value.length >= 8) clearFieldError(e.target, document.getElementById("suPassError"));
+  checkConfirm();
+});
+document.getElementById("suPassConfirm").addEventListener("input", checkConfirm);
+["suName", "suEmail", "suPass", "suPassConfirm"].forEach(id => {
+  document.getElementById(id).addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("suBtn").click(); }
+  });
+});
+["liEmail", "liPass"].forEach(id => {
+  const input = document.getElementById(id);
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("liBtn").click(); }
+  });
+  input.addEventListener("input", () => {
+    const err = document.getElementById("liError");
+    err.textContent = "";
+    err.classList.remove("show");
+  });
+});
+
+document.getElementById("suBtn").addEventListener("click", () => {
+  const nameInput = document.getElementById("suName");
+  const emailInput = document.getElementById("suEmail");
+  const passInput = document.getElementById("suPass");
+  const confirmInput = document.getElementById("suPassConfirm");
+  const name = nameInput.value.trim();
+  const email = emailInput.value.trim().toLowerCase();
+  const pass = passInput.value;
+  let firstBad = null;
+  if (!name) { setFieldError(nameInput, document.getElementById("suNameError"), "What should Padi call you?"); firstBad = firstBad || nameInput; }
+  else clearFieldError(nameInput, document.getElementById("suNameError"));
+  if (!looksLikeEmail(email)) { setFieldError(emailInput, document.getElementById("suEmailError"), "That email does not look right — check it and try again."); firstBad = firstBad || emailInput; }
+  else clearFieldError(emailInput, document.getElementById("suEmailError"));
+  if (pass.length < 8) { setFieldError(passInput, document.getElementById("suPassError"), "Choose a password of at least 8 characters."); firstBad = firstBad || passInput; }
+  else clearFieldError(passInput, document.getElementById("suPassError"));
+  if (!confirmInput.value) { setFieldError(confirmInput, document.getElementById("suConfirmError"), "Type your password again so we know it matches."); firstBad = firstBad || confirmInput; }
+  else if (!checkConfirm()) firstBad = firstBad || confirmInput;
+  if (firstBad) { firstBad.focus(); return; }
   account = { name, email, pass };
   LS.set("account", account);
   LS.set("session", true);
