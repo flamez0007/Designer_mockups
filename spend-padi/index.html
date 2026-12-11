@@ -299,14 +299,14 @@
         <button type="button" class="bank-row" data-mode="irregular"><span><b>Money as it comes in</b><div class="opt-sub">Work, sales, rides — money lands when it lands.</div></span><span class="tick"></span></button>
         <button type="button" class="bank-row" data-mode="average"><span><b>Average income</b><div class="opt-sub">Padi plans from what you usually make each month.</div></span><span class="tick"></span></button>
       </div>
-      <div id="averageNote" class="secure-note hidden" style="margin-top:14px"></div>
+      <div id="averageNote" class="secure-note hidden" style="margin-top:14px">You can switch between the three ways of earning any time. The average way plans from what you usually make each month — your salary plus anything else that comes in. Your balance is the guardrail: Padi will never tell you to spend money you do not have yet.</div>
       <div id="salaryFields">
         <div class="field-row">
           <div class="grow">
             <label for="inSalary">Salary each month (₦)</label>
             <input type="number" id="inSalary" value="350000" min="0" step="1000">
           </div>
-          <div style="width:110px">
+          <div style="width:110px" id="paydayField">
             <label for="inPayday">Payday (day)</label>
             <input type="number" id="inPayday" value="25" min="1" max="28">
           </div>
@@ -599,6 +599,7 @@ let balanceHidden = false;
 let showAllTxns = false;
 let pendingSpend = null;
 let analysisOpen = false;
+let trendOpen = false;
 let incomeChoice = "salary";
 let incomeMode = "setup";
 let account = LS.get("account", null);
@@ -628,10 +629,13 @@ function nextPayday(from) {
   return d;
 }
 
-// ---- How you earn: monthly salary, or money as it comes in ----
+// ---- How you earn: monthly salary, money as it comes in, or average income ----
 function loadIncome() {
   const stored = LS.get("income", null);
   if (stored && stored.mode === "irregular") return { mode: "irregular" };
+  if (stored && stored.mode === "average") {
+    return { mode: "average", salaryKobo: stored.salaryKobo || SALARY_KOBO, payday: stored.payday || PAYDAY };
+  }
   if (stored && stored.mode === "salary") {
     return { mode: "salary", salaryKobo: stored.salaryKobo || SALARY_KOBO, payday: stored.payday || PAYDAY };
   }
@@ -659,14 +663,40 @@ function cycleStart() {
   return new Date(salaries[salaries.length - 1].date + "T00:00:00");
 }
 
-// The honest maths, for both ways of earning.
+// The honest maths, for all three ways of earning.
 // Salary: safe daily = money left ÷ days to payday.
 // Money as it comes in: no fixed payday. Safe daily = (money left + what usually
 // comes in over a week) ÷ 7, worked out from the real log — the last 14 days of
 // money in, averaged per day. Nothing is invented.
+// Average income: safe daily from the 6-month average monthly income, with the
+// money actually in hand as a guardrail — so a big average can never tell you
+// to spend money you do not have yet.
 function compute() {
   let balance = 0;
   transactions.forEach(t => { balance += (t.type === "credit" ? t.amount : -t.amount); });
+  if (income.mode === "average") {
+    const est = monthlyEstimates();
+    const avgDailyIn = est.avgMonthlyIn / 30 * 100; // kobo
+    const daysLeftInMonth = Math.max(1, new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1);
+    const guardrail = balance / daysLeftInMonth;
+    const start = cycleStart();
+    const spentDays = Math.max(1, daysBetween(start, today) + 1);
+    let spent = 0, nonRent = 0;
+    transactions.forEach(t => {
+      if (t.type !== "debit") return;
+      const d = new Date(t.date + "T00:00:00");
+      if (d < start) return;
+      spent += t.amount; if (t.category !== "rent") nonRent += t.amount;
+    });
+    return {
+      mode: "average", balance, spent, spentDays,
+      dailySafe: Math.min(avgDailyIn, guardrail),
+      dailyActual: nonRent / spentDays,
+      horizonDays: daysLeftInMonth, inflow: est.totalInKobo, avgDailyIn, expectedWeekIn: 0, winStart: start,
+      avgMonthlyIn: est.avgMonthlyIn, avgMonthlyOut: est.avgMonthlyOut, daysCovered: est.daysCovered,
+      guardrail, daysLeftInMonth
+    };
+  }
   if (income.mode === "irregular") {
     const winStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 13);
     let inflow = 0, spent = 0, nonRent = 0;
@@ -826,7 +856,10 @@ function renderIncomeOptions() {
     row.classList.toggle("on", on);
     row.querySelector(".tick").textContent = on ? "✓" : "";
   });
-  document.getElementById("salaryFields").style.display = incomeChoice === "salary" ? "block" : "none";
+  document.getElementById("salaryFields").style.display = (incomeChoice === "salary" || incomeChoice === "average") ? "block" : "none";
+  document.getElementById("paydayField").style.display = incomeChoice === "average" ? "none" : "block";
+  document.getElementById("averageNote").classList.toggle("hidden", incomeChoice !== "average");
+  document.querySelector('label[for="inSalary"]').textContent = incomeChoice === "average" ? "What you usually make each month (₦)" : "Salary each month (₦)";
   document.getElementById("inSalary").value = (income && income.salaryKobo ? income.salaryKobo / 100 : SALARY_KOBO / 100);
   document.getElementById("inPayday").value = (income && income.payday) || PAYDAY;
 }
@@ -871,12 +904,14 @@ function render() {
   const meta = document.getElementById("heroMeta");
   if (s.mode === "salary") {
     meta.innerHTML = s.daysLeft + " days till payday · " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()];
+  } else if (s.mode === "average") {
+    meta.textContent = "About ₦" + naira(s.avgDailyIn) + " a day on average · from " + s.daysCovered + " days of history";
   } else {
     meta.textContent = "About ₦" + naira(s.avgDailyIn) + " a day has been coming in lately";
   }
 
   const earn = document.getElementById("earnLine");
-  earn.innerHTML = "How I earn: " + (s.mode === "salary" ? "Monthly salary" : "Money as it comes in") +
+  earn.innerHTML = "How I earn: " + (s.mode === "salary" ? "Monthly salary" : s.mode === "average" ? "Average income" : "Money as it comes in") +
     ' · <button type="button" id="earnChange">Change</button>';
   document.getElementById("earnChange").addEventListener("click", () => openIncomeStep("change"));
 
@@ -921,6 +956,53 @@ function render() {
   });
 
   if (analysisOpen) renderAnalysis();
+  if (trendOpen) renderTrend();
+  renderSplit();
+  renderSaveAlert();
+}
+
+// ---- Savings alert on the Today screen ----
+// Shows only when average money out is bigger than average money in — and
+// asks about missing money before alarming.
+function renderSaveAlert() {
+  const card = document.getElementById("saveAlertCard");
+  const est = monthlyEstimates();
+  if (est.avgMonthlyIn <= 0 || est.avgMonthlyOut <= est.avgMonthlyIn) { card.classList.add("hidden"); card.innerHTML = ""; return; }
+  const shortfall = est.avgMonthlyOut - est.avgMonthlyIn;
+  card.innerHTML = "<b>Padi's take:</b> From what I can see, you spend about ₦" + fmt(est.avgMonthlyOut) +
+    " a month and about ₦" + fmt(est.avgMonthlyIn) + " comes in — so more is going out than coming in, by about ₦" + fmt(shortfall) +
+    " a month. Is there money I can't see, like cash or another bank? Tap “My money over time” for a plan to fix it.";
+  card.classList.remove("hidden");
+}
+
+// ---- Payday auto-split ----
+// In salary mode, when the salary lands, rent, bills and the savings target
+// are set aside first — what is left is what you can spend. The numbers come
+// from your real history: rent and bills from what repeats every month, the
+// savings target is 10% of the salary.
+function splitHtml() {
+  const est = monthlyEstimates();
+  const salary = income.salaryKobo ? income.salaryKobo / 100 : 0;
+  if (!salary) return "";
+  const rent = est.rentMonthly;
+  const bills = est.billsMonthly;
+  const save = Math.round(salary * 0.10);
+  const left = salary - rent - bills - save;
+  const payday = nextPayday(today);
+  let html = "<h2 style=\"font-size:18px\">When your salary lands</h2>" +
+    "<p class=\"lede\" style=\"margin-bottom:4px\">₦" + fmt(salary) + " on " + payday.getDate() + " " + monthNames[payday.getMonth()] + " — set aside first, spend what is left.</p>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Rent</div><div class=\"an-sub\">From what repeats every month</div></div><div class=\"an-amt\">₦" + fmt(rent) + "</div></div>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Bills</div><div class=\"an-sub\">From what repeats every month</div></div><div class=\"an-amt\">₦" + fmt(bills) + "</div></div>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Savings</div><div class=\"an-sub\">10% of your salary</div></div><div class=\"an-amt\">₦" + fmt(save) + "</div></div>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Left to spend</div><div class=\"an-sub\">Safe to spend until the next payday</div></div><div class=\"an-amt\">₦" + fmt(left) + "</div></div>";
+  html += "<p class=\"an-obs\"><b>Padi's take:</b> " + (left >= 0 ? "Once rent, bills and savings are set aside, ₦" + fmt(left) + " is yours to spend — about ₦" + fmt(left / 30) + " a day." : "Rent, bills and savings add up to more than your salary. Something has to give — start with the savings target.") + "</p>";
+  return html;
+}
+function renderSplit() {
+  const sec = document.getElementById("splitSection");
+  if (income.mode !== "salary") { sec.classList.add("hidden"); return; }
+  sec.classList.remove("hidden");
+  document.getElementById("splitCard").innerHTML = splitHtml();
 }
 
 // ---- My banks: one combined balance, add and remove ----
@@ -953,7 +1035,7 @@ function renderMyBanks(s) {
 // ---- The plain-words verdict, shared by the Today card and the chat ----
 function verdictFor(s) {
   if (s.balance <= 0) {
-    if (s.mode === "irregular") {
+    if (s.mode !== "salary") {
       return {
         title: "You are out of money for now.",
         text: "There is nothing left to spend. As money comes in, Padi will work out a new safe daily."
@@ -969,6 +1051,9 @@ function verdictFor(s) {
     if (s.mode === "irregular") {
       return { title: "You are comfortable.", text: "At this pace your money stretches well past this week." };
     }
+    if (s.mode === "average") {
+      return { title: "You are comfortable.", text: "At this pace your money stretches well past the end of the month." };
+    }
     return { title: "You are comfortable.", text: "At this pace you will reach payday with money to spare." };
   }
   if (ratio >= 0.8) {
@@ -978,12 +1063,18 @@ function verdictFor(s) {
         text: "You have been spending about ₦" + naira(s.dailyActual) + " a day, and your safe number is ₦" + naira(s.dailySafe) + ". Keep it under that and the week is fine."
       };
     }
+    if (s.mode === "average") {
+      return {
+        title: "You will make it through the month — but slow down a little.",
+        text: "You have been spending about ₦" + naira(s.dailyActual) + " a day, and your safe number is ₦" + naira(s.dailySafe) + ". Keep it under that and the month is fine."
+      };
+    }
     return {
       title: "You will make it — but slow down a little.",
       text: "You have been spending about ₦" + naira(s.dailyActual) + " a day, and your safe number is ₦" + naira(s.dailySafe) + ". Keep it under that and payday is fine."
     };
   }
-  if (s.mode === "irregular") {
+  if (s.mode !== "salary") {
     const daysOfMoney = s.balance / Math.max(1, s.dailyActual);
     return {
       title: "Slow down — at this pace your money runs out in about " + Math.max(1, Math.round(daysOfMoney)) + " days.",
@@ -1013,10 +1104,12 @@ function analyseSpend(amountNaira) {
   const safeAfter = Math.max(0, (s.balance + expectedIn - amountKobo) / s.horizonDays / 100);
   const waitLine = s.mode === "salary"
     ? "Wait till payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", or send a smaller amount."
-    : "Wait for money to come in, or send a smaller amount.";
+    : s.mode === "average"
+      ? "Wait till the end of the month, or send a smaller amount."
+      : "Wait for money to come in, or send a smaller amount.";
   if (amountKobo <= s.balance + expectedIn - mustKeep) {
     const leftPerDay = (s.balance + expectedIn - amountKobo) / s.horizonDays / 100;
-    const tail = s.mode === "salary" ? " a day until payday. Go ahead." : " a day this week. Go ahead.";
+    const tail = s.mode === "salary" ? " a day until payday. Go ahead." : s.mode === "average" ? " a day this month. Go ahead." : " a day this week. Go ahead.";
     return {
       status: "fits", maxAffordable, safeAfter,
       message: "<b>Yes — you can.</b> That costs ₦" + fmt(amountNaira) +
@@ -1029,7 +1122,7 @@ function analyseSpend(amountNaira) {
       : "Right now there is no room — even your daily minimum needs the money that is left. ";
     return {
       status: "tight", maxAffordable, safeAfter,
-      message: "<b>Not this week.</b> " + suggestion + waitLine
+      message: "<b>" + (s.mode === "average" ? "Not this month." : "Not this week.") + "</b> " + suggestion + waitLine
     };
   }
   const tail = s.mode === "salary" ? "It does not fit — not this month." : "It does not fit — not right now.";
@@ -1039,7 +1132,20 @@ function analyseSpend(amountNaira) {
       " left, and this costs ₦" + fmt(amountNaira) + ". " + tail
   };
 }
-function affordAnswer(amountNaira) { return analyseSpend(amountNaira).message; }
+function affordAnswer(amountNaira) {
+  const s = compute();
+  const msg = analyseSpend(amountNaira).message;
+  const days = bigBuyDays(amountNaira, s);
+  if (days < 3) return msg;
+  return msg + " That is about <b>" + Math.round(days) + " days</b> of your safe spending.";
+}
+// A big purchase in plain days: "This phone costs 23 days of your safe
+// spending." Only shown when the price is at least 3 days of safe spending.
+function bigBuyDays(amountNaira, s) {
+  const safePerDay = s.dailySafe / 100;
+  if (safePerDay <= 0) return 0;
+  return amountNaira / safePerDay;
+}
 
 // ---- Analyse my spending ----
 // One clean function that reads the real log and works out real stats.
@@ -1077,7 +1183,7 @@ function analyseSpending() {
   }
 
   let html = "<h2 style=\"font-size:18px\">What your money has been doing</h2>" +
-    "<p class=\"lede\" style=\"margin-bottom:4px\">" + (s.mode === "salary" ? "Since " + s.winStart.getDate() + " " + monthNames[s.winStart.getMonth()] : "In the last 14 days") +
+    "<p class=\"lede\" style=\"margin-bottom:4px\">" + (s.mode === "irregular" ? "In the last 14 days" : "Since " + s.winStart.getDate() + " " + monthNames[s.winStart.getMonth()]) +
     " · worked out from your banks.</p>";
   html += "<p class=\"an-h\">Where it goes</p>";
   if (top.length) {
@@ -1115,6 +1221,253 @@ function renderAnalysis() {
     analysisOpen = false;
     card.classList.add("hidden");
   });
+}
+
+// ---- 6-month trend stats ----
+// The engine works on whatever history exists and says so. Nothing is
+// invented: a month with no data simply is not there, and the averages say
+// how much history they stand on.
+const MONTHLY_CATS = ["rent", "bills", "data"]; // costs that land once a month
+const SUB_KEYWORDS = ["dstv", "gotv", "netflix", "spotify", "apple music", "showmax", "prime video", "youtube", "icloud", "disney", "hbo", "deezer", "boomplay", "audiomack", "mtn", "glo", "airtel", "spectranet", "smile", "startimes"];
+function sixMonthsAgo() { return new Date(today.getFullYear(), today.getMonth() - 6, today.getDate()); }
+function window6() { return transactions.filter(t => new Date(t.date + "T00:00:00") >= sixMonthsAgo()); }
+function baseName(narration) {
+  return narration.split("—")[0].toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+}
+function capName(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+// Monthly averages, worked out honestly from short history. Amounts are in naira.
+// - Money in: your salary if you have one, plus anything else that came in,
+//   spread over the days we can see.
+// - Money out: costs that land once a month (rent, bills, data) counted as
+//   monthly, plus everything else spread over the days we can see.
+function monthlyEstimates() {
+  const w = window6().slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const firstDate = w.length ? new Date(w[0].date + "T00:00:00") : today;
+  const daysCovered = Math.max(1, daysBetween(firstDate, today) + 1);
+  const salaryMonthly = (income && income.salaryKobo) ? income.salaryKobo / 100 : 0;
+  let otherInKobo = 0, totalInKobo = 0, totalOutKobo = 0, fixedTxnsTotal = 0;
+  const fixedSeen = {}; // base name -> { amount, date }: one monthly cost each
+  const byMonth = {};
+  w.forEach(t => {
+    const key = t.date.slice(0, 7);
+    byMonth[key] = byMonth[key] || { in: 0, out: 0 };
+    if (t.type === "credit") {
+      byMonth[key].in += t.amount;
+      totalInKobo += t.amount;
+      if (t.category !== "salary") otherInKobo += t.amount;
+    } else {
+      byMonth[key].out += t.amount;
+      totalOutKobo += t.amount;
+      if (MONTHLY_CATS.includes(t.category)) {
+        fixedTxnsTotal += t.amount;
+        const bn = baseName(t.narration);
+        if (!fixedSeen[bn] || t.date > fixedSeen[bn].date) fixedSeen[bn] = { amount: t.amount, date: t.date };
+      }
+    }
+  });
+  let fixedMonthly = 0, rentMonthly = 0;
+  Object.keys(fixedSeen).forEach(k => {
+    fixedMonthly += fixedSeen[k].amount;
+    if (k.indexOf("rent") !== -1 || k.indexOf("landlord") !== -1) rentMonthly += fixedSeen[k].amount;
+  });
+  const billsMonthly = fixedMonthly - rentMonthly;
+  const variableOut = totalOutKobo - fixedTxnsTotal;
+  const avgMonthlyIn = salaryMonthly + otherInKobo / 100 / daysCovered * 30;
+  const avgMonthlyOut = fixedMonthly / 100 + variableOut / 100 / daysCovered * 30;
+  return {
+    avgMonthlyIn, avgMonthlyOut, daysCovered, firstDate, byMonth,
+    totalInKobo, totalOutKobo,
+    fixedMonthly: fixedMonthly / 100, rentMonthly: rentMonthly / 100, billsMonthly: billsMonthly / 100,
+    avgDailyIn: avgMonthlyIn / 30, avgDailyOut: avgMonthlyOut / 30
+  };
+}
+// Recurring payments and money in: same name, same amount, regular timing.
+// Monthly needs gaps of 25–35 days; weekly needs 3 or more gaps of 6–8 days.
+function findRecurring() {
+  const w = window6();
+  const groups = {};
+  w.forEach(t => {
+    const key = t.type + "|" + baseName(t.narration) + "|" + t.amount;
+    (groups[key] = groups[key] || []).push(t);
+  });
+  const monthly = [], weekly = [];
+  Object.keys(groups).forEach(key => {
+    const g = groups[key].slice().sort((a, b) => a.date < b.date ? -1 : 1);
+    if (g.length < 2) return;
+    const gaps = [];
+    for (let i = 1; i < g.length; i++) gaps.push(daysBetween(new Date(g[i - 1].date + "T00:00:00"), new Date(g[i].date + "T00:00:00")));
+    const parts = key.split("|");
+    const rec = { type: parts[0], name: baseName(g[0].narration), amount: g[0].amount, category: g[0].category, count: g.length, lastDate: g[g.length - 1].date };
+    if (gaps.every(x => x >= 25 && x <= 35)) monthly.push(rec);
+    else if (g.length >= 3 && gaps.every(x => x >= 6 && x <= 8)) weekly.push(rec);
+  });
+  return { monthly, weekly };
+}
+function isSubName(name) {
+  return SUB_KEYWORDS.some(k => name.indexOf(k) !== -1);
+}
+function findSubscriptions() {
+  const rec = findRecurring();
+  const monthlySubs = rec.monthly.filter(r => r.type === "debit" && r.category !== "rent" && (isSubName(r.name) || ["bills", "data", "fun"].includes(r.category)));
+  const seen = {};
+  window6().forEach(t => {
+    if (t.type !== "debit") return;
+    const bn = baseName(t.narration);
+    if (!isSubName(bn)) return;
+    seen[bn] = seen[bn] || { name: bn, amount: t.amount, category: t.category, count: 0 };
+    seen[bn].count++;
+  });
+  const seenOnce = Object.keys(seen).filter(k => seen[k].count === 1 && !monthlySubs.some(s => s.name === k)).map(k => seen[k]);
+  return { monthly: monthlySubs, seenOnce };
+}
+// Which way is spending heading? Daily spending (not counting rent) in the
+// first half of the history against the second half. Needs 14 days to say.
+function trendDirection() {
+  const est = monthlyEstimates();
+  if (est.daysCovered < 14) return null;
+  const w = window6().slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  if (!w.length) return null;
+  const first = new Date(w[0].date + "T00:00:00");
+  const halfDays1 = Math.floor(est.daysCovered / 2);
+  const mid = new Date(first.getTime() + halfDays1 * 86400000);
+  const halfDays2 = est.daysCovered - halfDays1;
+  let out1 = 0, out2 = 0;
+  w.forEach(t => {
+    if (t.type !== "debit" || t.category === "rent") return;
+    const d = new Date(t.date + "T00:00:00");
+    if (d < mid) out1 += t.amount; else out2 += t.amount;
+  });
+  const rate1 = out1 / Math.max(1, halfDays1) / 100;
+  const rate2 = out2 / Math.max(1, halfDays2) / 100;
+  if (rate1 <= 0) return null;
+  return { change: (rate2 - rate1) / rate1, rate1, rate2 };
+}
+function trendHtml() {
+  const est = monthlyEstimates();
+  const rec = findRecurring();
+  const thin = est.daysCovered < 30;
+  const monthName = k => monthNames[parseInt(k.slice(5, 7), 10) - 1] + " " + k.slice(0, 4);
+  let html = "<h2 style=\"font-size:18px\">Your money over time</h2>";
+  html += "<p class=\"lede\" style=\"margin-bottom:4px\">From " + est.firstDate.getDate() + " " + monthNames[est.firstDate.getMonth()] +
+    " — " + est.daysCovered + " days of history. " +
+    (thin ? "Your history is still short, so these numbers will get steadier as it grows." : "Six months of history.") + "</p>";
+  html += "<p class=\"an-h\">Each month</p>";
+  Object.keys(est.byMonth).sort().forEach(k => {
+    const m = est.byMonth[k];
+    html += "<div class=\"an-row\"><div><div class=\"an-what\">" + monthName(k) + "</div>" +
+      "<div class=\"an-sub\">₦" + naira(m.in) + " in · ₦" + naira(m.out) + " out</div></div>" +
+      "<div class=\"an-amt\">" + (m.in >= m.out ? "+ " : "− ") + "₦" + naira(Math.abs(m.in - m.out)) + "</div></div>";
+  });
+  html += "<p class=\"an-h\">On average, each month</p>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Money in</div><div class=\"an-sub\">About ₦" + fmt(est.avgDailyIn) + " a day</div></div><div class=\"an-amt\">₦" + fmt(est.avgMonthlyIn) + "</div></div>";
+  html += "<div class=\"an-row\"><div><div class=\"an-what\">Money out</div><div class=\"an-sub\">About ₦" + fmt(est.avgDailyOut) + " a day</div></div><div class=\"an-amt\">₦" + fmt(est.avgMonthlyOut) + "</div></div>";
+  html += "<p class=\"an-h\">Repeating every month</p>";
+  if (rec.monthly.length) {
+    rec.monthly.forEach(r => {
+      html += "<div class=\"an-row\"><div><div class=\"an-what\">" + escapeHtml(capName(r.name)) + "</div><div class=\"an-sub\">" + (r.type === "credit" ? "Money in" : "Payment") + " · seen " + r.count + " times</div></div><div class=\"an-amt\">₦" + naira(r.amount) + "</div></div>";
+    });
+  } else {
+    html += "<p class=\"lede\">Nothing repeating every month spotted yet — as your history grows, Padi will spot anything that comes every month.</p>";
+  }
+  if (rec.weekly.length) {
+    html += "<p class=\"an-h\">Repeating every week</p>";
+    rec.weekly.forEach(r => {
+      html += "<div class=\"an-row\"><div><div class=\"an-what\">" + escapeHtml(capName(r.name)) + "</div><div class=\"an-sub\">" + (r.type === "credit" ? "Money in" : "Payment") + " · seen " + r.count + " times</div></div><div class=\"an-amt\">₦" + naira(r.amount) + "</div></div>";
+    });
+  }
+  const tr = trendDirection();
+  if (tr) {
+    const dir = tr.change > 0.10 ? "going up" : tr.change < -0.10 ? "coming down" : "about steady";
+    html += "<p class=\"an-obs\"><b>Padi's take:</b> Your spending is " + dir +
+      (dir === "about steady" ? ", not counting rent." : " — about " + Math.round(Math.abs(tr.change) * 100) + "% " + (tr.change > 0 ? "more" : "less") + " a day lately than before, not counting rent.") + "</p>";
+  } else {
+    html += "<p class=\"an-obs\"><b>Padi's take:</b> Not enough history yet to see which way your spending is heading.</p>";
+  }
+  return html;
+}
+function renderTrend() {
+  const card = document.getElementById("trendCard");
+  card.innerHTML = trendHtml() + savingsPlanHtml() + subscriptionsHtml() +
+    "<p style=\"margin-top:16px;text-align:right\"><button type=\"button\" class=\"linkbtn\" id=\"trendClose\" style=\"text-decoration:none\">Close</button></p>";
+  card.classList.remove("hidden");
+  const close = document.getElementById("trendClose");
+  if (close) close.addEventListener("click", () => {
+    trendOpen = false;
+    card.classList.add("hidden");
+  });
+}
+
+// ---- Savings plan ----
+// From the 6-month average. If average money out is bigger than average money
+// in, say so in plain words — but ask about missing money first, and break
+// even before talking about saving. The plan names where the money comes from.
+function savingsPlanHtml() {
+  const est = monthlyEstimates();
+  const avgIn = est.avgMonthlyIn, avgOut = est.avgMonthlyOut;
+  if (avgIn <= 0 && avgOut <= 0) return "";
+  let html = "<p class=\"an-h\">Your savings plan</p>";
+  if (avgIn <= 0) {
+    html += "<p class=\"lede\">Padi doesn't know your monthly income yet, so there is no savings plan to make. Connect your banks and your income will show up here.</p>";
+    return html;
+  }
+  const target = avgIn * 0.10; // 10% is a starting point, not a law
+  if (avgOut > avgIn) {
+    const shortfall = avgOut - avgIn;
+    // Spending by category, biggest first — where the plan takes its money.
+    const catTotals = {};
+    window6().forEach(t => {
+      if (t.type !== "debit") return;
+      catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+    });
+    const catName = c => ({ food: "Food", transport: "Transport", rent: "Rent", bills: "Bills", data: "Data", fun: "Fun", transfer: "Transfers" })[c] || c;
+    const cats = Object.keys(catTotals).sort((a, b) => catTotals[b] - catTotals[a])
+      .filter(c => c !== "rent" && catTotals[c] > 0).slice(0, 3);
+    const need = shortfall + target;
+    const shares = cats.map(c => ({ name: c, cut: catTotals[c] / 100 / est.daysCovered * 30 }));
+    const totalCut = shares.reduce((s, x) => s + x.cut, 0);
+    let plan = "";
+    if (totalCut >= need) {
+      plan = "First, close the gap of ₦" + fmt(shortfall) + " a month, then put ₦" + fmt(target) + " a month aside (10% of what comes in). That comes from: " +
+        shares.map(x => fmt(x.cut * need / totalCut) + " less on " + catName(x.name)).join(", ") + ".";
+    } else {
+      plan = "You are spending about ₦" + fmt(shortfall) + " a month more than comes in. First step: close that gap before saving anything — even ₦" + fmt(target / 2) + " a month aside is a win once you are breaking even.";
+    }
+    html += "<p class=\"an-obs\"><b>Padi's take:</b> From what I can see, you spend about ₦" + fmt(avgOut) + " a month and about ₦" + fmt(avgIn) + " comes in — so more is going out than coming in. Is there money I can't see, like cash or another bank? Tell me and I can fix this.</p>";
+    html += "<p class=\"lede\">" + plan + "</p>";
+    html += "<p class=\"lede\">10% is a starting point, not a law. Breaking even comes first — you cannot save money you don't have.</p>";
+    return html;
+  }
+  const spare = avgIn - avgOut;
+  if (spare >= target) {
+    html += "<p class=\"lede\">On average, about ₦" + fmt(spare) + " a month is left after spending. Put ₦" + fmt(target) + " of it aside (10% of what comes in) and you still have about ₦" + fmt(spare - target) + " a month of breathing room.</p>";
+  } else {
+    html += "<p class=\"lede\">On average, about ₦" + fmt(spare) + " a month is left after spending. That's less than the 10% target of ₦" + fmt(target) + " a month — so start with the ₦" + fmt(spare) + " that is there, and grow it as your spending settles.</p>";
+  }
+  return html;
+}
+
+// ---- Forgotten subscriptions ----
+// Recurring payments (TV, music, apps) and what each costs over a year.
+function subscriptionsHtml() {
+  const subs = findSubscriptions();
+  let html = "<p class=\"an-h\">Subscriptions you pay for</p>";
+  if (!subs.monthly.length && !subs.seenOnce.length) {
+    html += "<p class=\"lede\">No subscriptions spotted yet. As your history grows, Padi will spot anything you pay for every month and show what it costs over a year.</p>";
+    return html;
+  }
+  let yearly = 0;
+  subs.monthly.forEach(s => {
+    const perYear = s.amount / 100 * 12;
+    yearly += perYear;
+    html += "<div class=\"an-row\"><div><div class=\"an-what\">" + escapeHtml(capName(s.name)) + "</div><div class=\"an-sub\">Every month · seen " + s.count + " times</div></div><div class=\"an-amt\">₦" + naira(s.amount) + " <span class=\"an-sub\">/ year ₦" + fmt(perYear) + "</span></div></div>";
+  });
+  subs.seenOnce.forEach(s => {
+    const perYear = s.amount / 100 * 12;
+    yearly += perYear;
+    html += "<div class=\"an-row\"><div><div class=\"an-what\">" + escapeHtml(capName(s.name)) + "</div><div class=\"an-sub\">Seen once — check if it repeats</div></div><div class=\"an-amt\">₦" + naira(s.amount) + " <span class=\"an-sub\">/ year ₦" + fmt(perYear) + "</span></div></div>";
+  });
+  html += "<p class=\"an-obs\"><b>Padi's take:</b> Your subscriptions add up to about ₦" + fmt(yearly) + " a year. If you are not using one, cancelling it is the easiest money you will find.</p>";
+  return html;
 }
 
 // ---- Chat ----
@@ -1213,6 +1566,23 @@ function followUpAnswer(when) {
     }
     return label + " works the same way — your safe daily is ₦" + naira(s.dailySafe) + " a day, based on what has come in lately.";
   }
+  if (s.mode === "average") {
+    if (when === "next month") {
+      return "Next month works the same way — Padi plans from what you usually make each month, about ₦" + fmt(s.avgMonthlyIn) + " a month, and your balance is the guardrail.";
+    }
+    const label = when === "tomorrow" ? "Tomorrow" : "Next week";
+    if (lastCtx && lastCtx.type === "afford") {
+      const horizon = s.horizonDays;
+      const mustKeep = FLOOR_PER_DAY * horizon;
+      if (lastCtx.amount * 100 <= s.balance - mustKeep) {
+        const leftThen = (s.balance - lastCtx.amount * 100) / horizon / 100;
+        return "<b>Yes — even " + when + ".</b> Sending ₦" + fmt(lastCtx.amount) + " then still leaves you ₦" + fmt(leftThen) + " a day this month.";
+      }
+      const maxThen = (s.balance - mustKeep) / 100;
+      return "<b>" + label + " it gets tighter.</b> The most you could send then and still eat and move every day is ₦" + fmt(Math.max(0, maxThen)) + ".";
+    }
+    return label + " works the same way — your safe daily is ₦" + naira(s.dailySafe) + " a day, planned from what you usually make each month.";
+  }
   if (when === "next month") {
     return "After payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", your salary of ₦" + fmt(income.salaryKobo / 100) + " lands and a new month starts. Ask me again then and I will work out your new safe daily.";
   }
@@ -1253,6 +1623,9 @@ function padiReply(text) {
     if (s.mode === "irregular") {
       return "You don't have a fixed payday — your money comes in as it comes. In the last 14 days, <b>₦" + naira(s.inflow) + "</b> came in — about ₦" + naira(s.avgDailyIn) + " a day.";
     }
+    if (s.mode === "average") {
+      return "You don't have a fixed payday in this way of earning — Padi plans from what you usually make each month, about ₦" + naira(s.avgDailyIn) + " a day. Your balance is ₦" + naira(s.balance) + ".";
+    }
     return "Payday is <b>" + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + "</b> — " + s.daysLeft + " days from now. Your salary of ₦" + fmt(income.salaryKobo / 100) + " lands then.";
   }
 
@@ -1261,10 +1634,23 @@ function padiReply(text) {
     return "In the last 14 days, <b>₦" + naira(s.inflow) + "</b> came in — about ₦" + naira(s.avgDailyIn) + " a day.";
   }
 
+  // 2c. Payday split — rent, bills and savings set aside when salary lands.
+  // Checked before the salary branch: "how is my salary split" mentions salary.
+  if (s.mode === "salary" && hasAny(t, [" split ", " set aside ", " salary split ", " how is my salary split "])) {
+    const est = monthlyEstimates();
+    const salary = income.salaryKobo / 100;
+    const save = Math.round(salary * 0.10);
+    const left = salary - est.rentMonthly - est.billsMonthly - save;
+    return "When your ₦" + fmt(salary) + " salary lands, Padi sets aside ₦" + fmt(est.rentMonthly) + " for rent, ₦" + fmt(est.billsMonthly) + " for bills and ₦" + fmt(save) + " for savings — leaving ₦" + fmt(left) + " to spend.";
+  }
+
   // 3. Salary
   if (hasAny(t, [" salary ", " how much do i earn ", " how much do i make ", " my pay "])) {
     if (s.mode === "irregular") {
       return "You don't have a fixed salary — your money comes in as it comes. In the last 14 days, <b>₦" + naira(s.inflow) + "</b> came in — about ₦" + naira(s.avgDailyIn) + " a day.";
+    }
+    if (s.mode === "average") {
+      return "You usually make about <b>₦" + fmt(s.avgMonthlyIn) + "</b> a month. Padi plans from that average, and your balance is the guardrail — it will never tell you to spend money you do not have yet.";
     }
     return "Your salary is <b>₦" + fmt(income.salaryKobo / 100) + "</b> a month, paid on the " + ordinal(income.payday) + ". Next payday is " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", " + s.daysLeft + " days away.";
   }
@@ -1276,18 +1662,24 @@ function padiReply(text) {
     if (s.mode === "irregular") {
       return "At ₦" + naira(s.dailySafe) + " a day, you can spend <b>₦" + naira(s.dailySafe * d) + "</b> over the next " + d + " days — based on what has come in lately.";
     }
+    if (s.mode === "average") {
+      return "At ₦" + naira(s.dailySafe) + " a day, you can spend <b>₦" + naira(s.dailySafe * d) + "</b> over the next " + d + " days — based on what you usually make each month.";
+    }
     return "At ₦" + naira(s.dailySafe) + " a day, you can spend <b>₦" + naira(s.dailySafe * d) + "</b> over the next " + d + " days — that takes you right up to payday.";
   }
   if (/how much can i spend this week/.test(tt)) {
     if (s.mode === "irregular") {
       return "This week you can spend <b>₦" + naira(s.dailySafe * 7) + "</b> — ₦" + naira(s.dailySafe) + " a day for 7 days, based on what has come in lately.";
     }
-    const d = Math.min(7, s.daysLeft);
+    const d = Math.min(7, s.mode === "salary" ? s.daysLeft : s.horizonDays);
     return "This week you can spend <b>₦" + naira(s.dailySafe * d) + "</b> — ₦" + naira(s.dailySafe) + " a day for " + d + " days.";
   }
   if (/how much can i spend this month/.test(tt)) {
     if (s.mode === "irregular") {
       return "You have <b>₦" + naira(s.balance) + "</b> left, and your safe number is ₦" + naira(s.dailySafe) + " a day, based on what has come in lately.";
+    }
+    if (s.mode === "average") {
+      return "This month you have <b>₦" + naira(s.balance) + "</b> left to spend, and your safe number is ₦" + naira(s.dailySafe) + " a day — planned from what you usually make, about ₦" + fmt(s.avgMonthlyIn) + " a month.";
     }
     return "This month you have <b>₦" + naira(s.balance) + "</b> left to spend, and your safe number is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
   }
@@ -1462,6 +1854,15 @@ document.getElementById("incomeBtn").addEventListener("click", () => {
     err.classList.remove("show");
     income = { mode: "salary", salaryKobo: Math.round(sal * 100), payday: pd };
     transactions = seedSalaryTxns(income.salaryKobo, income.payday);
+  } else if (incomeChoice === "average") {
+    // Average income plans from the same history as the salary way, so the
+    // three ways can be compared on the same numbers. The payday day is not
+    // used by the average maths — the 6-month average is.
+    const sal = parseFloat(document.getElementById("inSalary").value);
+    if (!sal || sal <= 0) { err.textContent = "How much do you usually make each month?"; err.classList.add("show"); return; }
+    err.classList.remove("show");
+    income = { mode: "average", salaryKobo: Math.round(sal * 100), payday: income && income.payday ? income.payday : PAYDAY };
+    transactions = seedSalaryTxns(income.salaryKobo, income.payday);
   } else {
     err.classList.remove("show");
     income = { mode: "irregular" };
@@ -1545,6 +1946,11 @@ document.getElementById("analyseBtn").addEventListener("click", () => {
   renderAnalysis();
   document.getElementById("analysisCard").scrollIntoView({ behavior: "smooth", block: "start" });
 });
+document.getElementById("trendBtn").addEventListener("click", () => {
+  trendOpen = true;
+  renderTrend();
+  document.getElementById("trendCard").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 
 document.querySelectorAll("#ioChips .chip").forEach(chip => {
   chip.addEventListener("click", () => {
@@ -1577,6 +1983,83 @@ document.querySelectorAll("#quickChips .chip").forEach(chip => {
   });
 });
 
+// ---- Cash by voice ----
+// Speak a cash spend ("five thousand naira for food") and Padi fills in the
+// amount and category. Typing always works too — voice is a shortcut, not
+// the only way in. Works on phones that support voice input; where it is not
+// supported, the note says so and typing stays.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function wordNumber(phrase) {
+  const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  let current = 0;
+  phrase.split(/\s+/).forEach(w => {
+    if (w === "hundred") current = (current || 1) * 100;
+    else if (NUM[w] !== undefined) current += NUM[w];
+  });
+  return current;
+}
+function parseSpokenAmount(cleaned) {
+  const mK = cleaned.match(/(\d+(?:\.\d+)?)\s*k\b/);
+  if (mK) return parseFloat(mK[1]) * 1000;
+  const mTh = cleaned.match(/(\d+(?:\.\d+)?)\s*thousand/);
+  if (mTh) return parseFloat(mTh[1]) * 1000;
+  const mNum = cleaned.match(/\d+(?:\.\d+)?/);
+  if (mNum) return parseFloat(mNum[0]);
+  const WP = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)";
+  const mW = cleaned.match(new RegExp("(" + WP + "(?:\\s+" + WP + ")*)\\s+thousand"));
+  if (mW) {
+    let v = wordNumber(mW[1]) * 1000;
+    const rest = cleaned.slice(mW.index + mW[0].length);
+    const mRest = rest.match(new RegExp("^\\s+(" + WP + "(?:\\s+" + WP + ")*)\\s+hundred\\b"));
+    if (mRest) v += wordNumber(mRest[1]) * 100;
+    return v;
+  }
+  const mH = cleaned.match(new RegExp("(" + WP + "(?:\\s+" + WP + ")*)\\s+hundred\\b"));
+  if (mH) return wordNumber(mH[1]) * 100;
+  const mS = cleaned.match(new RegExp("\\b(" + WP + ")\\b"));
+  if (mS) return wordNumber(mS[1]);
+  return null;
+}
+function parseVoiceSpend(text) {
+  const cleaned = text.toLowerCase().replace(/,/g, " ").replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
+  const amount = parseSpokenAmount(cleaned);
+  const cat = detectCategory(" " + cleaned + " ") || "food";
+  let what = cleaned
+    .replace(/(\d+(?:\.\d+)?)\s*(k|thousand)?/g, "")
+    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|naira|for|spent|spend|paid|pay|buy|bought|cash|on)\b/g, "")
+    .replace(/\s+/g, " ").trim();
+  if (!what) what = CAT_LABELS[cat] || cat;
+  return { amount, cat, what };
+}
+document.getElementById("voiceBtn").addEventListener("click", () => {
+  const note = document.getElementById("voiceNote");
+  if (!SR) {
+    note.textContent = "Voice is not available on this phone or browser — just type the amount below.";
+    return;
+  }
+  const rec = new SR();
+  rec.lang = "en-NG";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  note.textContent = "Listening… say something like “five thousand naira for food”.";
+  rec.onresult = e => {
+    const heard = e.results[0][0].transcript;
+    const parsed = parseVoiceSpend(heard);
+    if (parsed.amount) {
+      document.getElementById("newAmount").value = parsed.amount;
+      document.getElementById("newWhat").value = parsed.what;
+      const chip = document.querySelector('#catChips .chip[data-cat="' + parsed.cat + '"]') ||
+        document.querySelector('#catChips .chip[data-cat="other"]');
+      if (chip) chip.click();
+      note.textContent = "Heard: “" + heard + "” — check the amount and tap Check this spend.";
+    } else {
+      note.textContent = "Heard: “" + heard + "” — but no amount in there. Try again, like “five thousand naira for food”.";
+    }
+  };
+  rec.onerror = () => { note.textContent = "Voice did not work that time — just type the amount below."; };
+  try { rec.start(); } catch (err) { note.textContent = "Voice is not available right now — just type the amount below."; }
+});
+
 // Check before you spend: Padi analyses the spend first, then you choose
 // whether to log it.
 document.getElementById("checkBtn").addEventListener("click", () => {
@@ -1596,6 +2079,10 @@ document.getElementById("checkBtn").addEventListener("click", () => {
   const res = analyseSpend(amount);
   pendingSpend = { what, amount, cat: selectedCat };
   let html = res.message;
+  const days = bigBuyDays(amount, compute());
+  if (days >= 3) {
+    html += "<br><span style=\"color:#8EA6CC\">That is about " + Math.round(days) + " days of your safe spending.</span>";
+  }
   if (res.status === "tight") {
     html += "<br><span style=\"color:#8EA6CC\">If you log it anyway, your safe daily becomes ₦" + fmt(res.safeAfter) + " a day.</span>";
   }
