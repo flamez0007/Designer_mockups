@@ -10,7 +10,7 @@
   body {
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: #081426; color: #F2F7FF; line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
+    -webkit-font-smoothing: antialiased; overflow-x: clip;
   }
   .hidden { display: none !important; }
   button { font-family: inherit; }
@@ -48,14 +48,14 @@
   input.invalid { border-color: #FF7A7A; }
   .pass-wrap { position: relative; }
   .pass-wrap input { padding-right: 54px; }
-  .eye-btn {
+  .pass-wrap .eye-btn {
     position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
     width: 42px; height: 42px; border: none; border-radius: 10px;
     background: transparent; color: #8EA6CC; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
   }
-  .eye-btn:active { background: #12294D; color: #D7E4FA; }
-  .eye-btn:focus-visible { outline: 2px solid #2E8BFF; outline-offset: 1px; }
+  .pass-wrap .eye-btn:active { background: #12294D; color: #D7E4FA; }
+  .pass-wrap .eye-btn:focus-visible { outline: 2px solid #2E8BFF; outline-offset: 1px; }
   .strength { display: flex; gap: 6px; margin-top: 10px; }
   .strength span { flex: 1; height: 4px; border-radius: 999px; background: #1D3A66; }
   .strength.weak span.on { background: #E8A33D; }
@@ -129,6 +129,7 @@
     display: flex; align-items: center; justify-content: center;
   }
   .menu-btn:active { background: #16305A; }
+  #viewApp.today-active:not(.no-banks) .app-head-shared { display: none; }
 
   /* ---------- Slide-in menu ---------- */
   body.menu-open { overflow: hidden; }
@@ -248,24 +249,45 @@
   .history-count { margin-top: 10px; font-size: 13px; color: #8EA6CC; }
   .history-empty { padding: 22px 4px; text-align: center; color: #8EA6CC; font-size: 15px; }
 
-  /* ---------- Today: balance card ---------- */
+  /* ---------- Today: full-bleed balance header ---------- */
   .hero {
-    background: linear-gradient(135deg, #123A75 0%, #0D2A5C 100%);
-    color: #F2F7FF; border-radius: 24px; border: 1px solid rgba(255,255,255,.08);
-    padding: 24px 22px; margin-top: 18px;
+    width: 100vw; margin-left: calc(50% - 50vw); margin-top: 0;
+    background: linear-gradient(150deg, #16427F 0%, #0D2A5C 58%, #0A2148 100%);
+    color: #F2F7FF; border: none; border-bottom: 1px solid rgba(255,255,255,.08);
+    border-radius: 0 0 28px 28px;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) max(20px, calc((100vw - 520px) / 2)) 26px;
   }
-  .hero-top { display: flex; align-items: center; justify-content: space-between; }
+  .hero-head {
+    padding: 0 0 20px; border-bottom: 1px solid rgba(255,255,255,.12);
+  }
+  .hero-head .hello { color: #B9D2F7; }
+  .hero-head .avatar {
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22);
+  }
+  .hero-head .menu-btn {
+    background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); color: #F2F7FF;
+  }
+  .hero-head .menu-btn:active { background: rgba(255,255,255,.16); }
+  .hero-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin-top: 18px; min-height: 44px;
+  }
   .hero .date {
     font-size: 12px; font-weight: 700; letter-spacing: .08em;
     text-transform: uppercase; color: #A9C6F5;
   }
-  .eye-btn {
-    background: none; border: none; cursor: pointer; padding: 4px;
-    color: #A9C6F5; display: flex; align-items: center;
+  .hero .eye-btn {
+    position: static; transform: none; flex: none;
+    width: 44px; height: 44px; padding: 0; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.18); border-radius: 50%;
+    background: rgba(255,255,255,.08); color: #D7E4FA;
+    display: flex; align-items: center; justify-content: center;
   }
+  .hero .eye-btn:active { background: rgba(255,255,255,.16); color: #fff; }
+  .hero .eye-btn:focus-visible { outline: 2px solid #5AA9FF; outline-offset: 2px; }
   .hero .balance {
     font-size: 48px; font-weight: 800; letter-spacing: -2px;
-    line-height: 1.05; margin-top: 14px; white-space: nowrap;
+    line-height: 1.05; margin-top: 8px; white-space: nowrap;
   }
   .hero .balance small { font-size: 26px; font-weight: 700; }
   .hero .balance-label { font-size: 14px; color: #C4D8F8; margin-top: 2px; }
@@ -358,6 +380,9 @@
   .add-row { display: flex; gap: 10px; }
   .add-row .grow { flex: 1; min-width: 0; }
 
+  .txn-card { padding: 18px 16px 14px; }
+  .txn-card h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; color: #F2F7FF; }
+  .txn-card .lede { margin-bottom: 4px; }
   .txn { display: flex; justify-content: space-between; gap: 10px; padding: 13px 0; border-top: 1px solid #1D3A66; font-size: 14px; }
   .txn .what { font-weight: 600; color: #F2F7FF; }
   .txn .when { color: #8EA6CC; font-size: 12px; }
@@ -440,7 +465,10 @@
   .tab.on { color: #5AA9FF; border-top-color: #2E8BFF; }
 
   @media (min-width: 900px) {
-    .hero { padding: 30px 28px; }
+    .hero {
+      padding-top: calc(26px + env(safe-area-inset-top, 0px));
+      padding-bottom: 32px;
+    }
     .hero .balance { font-size: 56px; }
     .hero .balance small { font-size: 28px; }
     .hero .safe-num { font-size: 38px; }
@@ -556,12 +584,12 @@
 <!-- ================= APP ================= -->
 <div id="viewApp" class="hidden">
   <div class="wrap">
-    <div class="app-head">
+    <div class="app-head app-head-shared">
       <div class="profile">
-        <div class="avatar" id="avatarInitial">T</div>
+        <div class="avatar" id="avatarInitial" data-avatar-initial>T</div>
         <div>
-          <p class="hello" id="helloLine">Good evening</p>
-          <p class="pname" id="profileName">Tunde</p>
+          <p class="hello" id="helloLine" data-hello-line>Good evening</p>
+          <p class="pname" id="profileName" data-profile-name>Tunde</p>
         </div>
       </div>
       <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menuDrawer">
@@ -577,7 +605,19 @@
         <button class="btn" id="noBankBtn">Connect a bank</button>
       </div>
 
-      <section class="hero" id="heroSection" style="margin-top:18px">
+      <section class="hero" id="heroSection">
+        <div class="app-head hero-head">
+          <div class="profile">
+            <div class="avatar" data-avatar-initial>T</div>
+            <div>
+              <p class="hello" data-hello-line>Good evening</p>
+              <p class="pname" data-profile-name>Tunde</p>
+            </div>
+          </div>
+          <button class="menu-btn" id="todayMenuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menuDrawer">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+        </div>
         <div class="hero-top">
           <span class="date">Today — <span id="todayLabel"></span></span>
           <button class="eye-btn" id="eyeBtn" type="button" aria-label="Hide balance"></button>
@@ -639,13 +679,15 @@
         </div>
       </section>
 
-      <section id="txnSection" style="margin-top:28px">
-        <div class="sec-head">
-          <h2>Recent transactions</h2>
-          <button class="linkbtn" id="txnToggle" type="button" style="text-decoration:none">View all</button>
+      <section id="txnSection" style="margin-top:20px">
+        <div class="card txn-card">
+          <div class="sec-head">
+            <h2>Recent transactions</h2>
+            <button class="linkbtn" id="txnToggle" type="button" style="text-decoration:none">View all</button>
+          </div>
+          <p class="lede" id="whereLine"></p>
+          <div id="txnList"></div>
         </div>
-        <p class="lede" id="whereLine"></p>
-        <div id="txnList"></div>
       </section>
 
     </div>
@@ -1561,6 +1603,7 @@ function showApp(tab) {
   window.scrollTo(0, 0);
 }
 function switchTab(tab) {
+  document.getElementById("viewApp").classList.toggle("today-active", tab === "today");
   document.getElementById("paneHistory").classList.add("hidden");
   document.getElementById("paneGoals").classList.add("hidden");
   ["today", "chat", "more"].forEach(t => {
@@ -1676,7 +1719,7 @@ function openMenu() {
   document.getElementById("menuDrawer").classList.add("open");
   document.getElementById("menuBackdrop").classList.add("open");
   document.getElementById("menuDrawer").setAttribute("aria-hidden", "false");
-  document.getElementById("menuBtn").setAttribute("aria-expanded", "true");
+  document.querySelectorAll(".menu-btn").forEach(btn => btn.setAttribute("aria-expanded", "true"));
   document.body.classList.add("menu-open");
 }
 function closeMenu() {
@@ -1684,7 +1727,7 @@ function closeMenu() {
   document.getElementById("menuDrawer").classList.remove("open");
   document.getElementById("menuBackdrop").classList.remove("open");
   document.getElementById("menuDrawer").setAttribute("aria-hidden", "true");
-  document.getElementById("menuBtn").setAttribute("aria-expanded", "false");
+  document.querySelectorAll(".menu-btn").forEach(btn => btn.setAttribute("aria-expanded", "false"));
   document.body.classList.remove("menu-open");
 }
 function showMenuPanel(panel) {
@@ -1811,6 +1854,7 @@ function renderHistory() {
   document.getElementById("historyEmpty").classList.toggle("hidden", filtered.length > 0);
 }
 function openHistory() {
+  document.getElementById("viewApp").classList.remove("today-active");
   if (document.getElementById("paneHistory").classList.contains("hidden")) {
     historyReturnTab = !document.getElementById("paneChat").classList.contains("hidden") ? "chat"
       : !document.getElementById("paneMore").classList.contains("hidden") ? "more" : "today";
@@ -1905,6 +1949,7 @@ function renderGoalsPage() {
   document.getElementById("goalsDoneList").innerHTML = done.map(goalCardHtml).join("");
 }
 function openGoals() {
+  document.getElementById("viewApp").classList.remove("today-active");
   if (document.getElementById("paneGoals").classList.contains("hidden")) {
     goalsReturnTab = !document.getElementById("paneChat").classList.contains("hidden") ? "chat"
       : !document.getElementById("paneMore").classList.contains("hidden") ? "more" : "today";
@@ -2140,15 +2185,18 @@ function render() {
   const s = compute();
   const hour = today.getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  document.getElementById("helloLine").textContent = greet;
-  document.getElementById("profileName").textContent = firstName();
-  document.getElementById("avatarInitial").textContent = (firstName() || "T").charAt(0).toUpperCase();
+  document.querySelectorAll("[data-hello-line]").forEach(el => { el.textContent = greet; });
+  document.querySelectorAll("[data-profile-name]").forEach(el => { el.textContent = firstName(); });
+  document.querySelectorAll("[data-avatar-initial]").forEach(el => {
+    el.textContent = (firstName() || "T").charAt(0).toUpperCase();
+  });
   document.getElementById("todayLabel").textContent =
     today.getDate() + " " + monthNames[today.getMonth()] + " " + today.getFullYear();
 
   // Padi works from your banks. No bank connected means no money screen —
   // the user is guided back to connecting instead.
   const hasBanks = banks.length > 0;
+  document.getElementById("viewApp").classList.toggle("no-banks", !hasBanks);
   document.getElementById("noBankCard").classList.toggle("hidden", hasBanks);
   document.getElementById("noBankCardMore").classList.toggle("hidden", hasBanks);
   ["heroSection", "saveAlertCard", "actionsRow", "goalsStrip", "chartSection", "txnSection", "addSection", "goalsMoreSection", "analysisWrap", "trendWrap", "splitSection", "banksSection", "bankLine", "earnLine"].forEach(id => {
@@ -3378,7 +3426,7 @@ function updatePasswordHint() {
   hint.textContent = s.text;
   hint.className = "pass-hint" + (s.tone ? " " + s.tone : "");
 }
-document.querySelectorAll(".eye-btn").forEach(btn => {
+document.querySelectorAll(".pass-wrap .eye-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     const input = document.getElementById(btn.dataset.target);
     const showing = input.type === "text";
@@ -3545,7 +3593,7 @@ document.getElementById("bankBack").addEventListener("click", () => showApp("tod
 document.getElementById("noBankBtn").addEventListener("click", () => openBankStep("connect"));
 
 // ---- App wiring ----
-document.getElementById("menuBtn").addEventListener("click", openMenu);
+document.querySelectorAll(".menu-btn").forEach(btn => btn.addEventListener("click", openMenu));
 document.getElementById("menuClose").addEventListener("click", closeMenu);
 document.getElementById("menuBackdrop").addEventListener("click", closeMenu);
 document.getElementById("menuDrawer").addEventListener("click", e => {
