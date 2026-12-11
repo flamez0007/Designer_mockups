@@ -379,7 +379,7 @@
           <span class="date">Today — <span id="todayLabel"></span></span>
           <button class="eye-btn" id="eyeBtn" type="button" aria-label="Hide balance"></button>
         </div>
-        <p class="balance"><small>₦</small><span id="balanceNum"></span></p>
+        <p class="balance"><small id="balanceNaira">₦</small><span id="balanceNum"></span></p>
         <button class="bank-drop-btn" id="bankDropBtn" type="button">All banks ⌄</button>
         <div id="bankDrop" class="bank-drop hidden"></div>
         <div class="glass">
@@ -920,6 +920,7 @@ function render() {
 
   document.getElementById("eyeBtn").innerHTML = balanceHidden ? EYE_OFF : EYE_OPEN;
   document.getElementById("eyeBtn").setAttribute("aria-label", balanceHidden ? "Show balance" : "Hide balance");
+  document.getElementById("balanceNaira").style.display = balanceHidden ? "none" : "";
   document.getElementById("balanceNum").textContent = balanceHidden ? "••••••" : naira(s.balance);
   const dropBtn = document.getElementById("bankDropBtn");
   dropBtn.textContent = (banks.length > 1 ? "All banks" : banks[0].name) + (bankDropOpen ? " ⌃" : " ⌄");
