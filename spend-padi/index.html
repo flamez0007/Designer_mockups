@@ -876,7 +876,7 @@
             <h2 class="history-title">Goals</h2>
             <button class="linkbtn" id="goalNewBtn" type="button" style="text-decoration:none">New goal</button>
           </div>
-          <p class="lede" style="margin-top:6px">Money you are keeping for something. Padi keeps count — it stays in your bank.</p>
+          <p class="lede" style="margin-top:6px">Money you are keeping for something. Padi tracks your goal from your bank's savings transfers.</p>
           <div class="card" id="goalsSummary"></div>
           <div id="goalsList" style="display:flex;flex-direction:column;gap:12px;margin-top:14px"></div>
           <div id="goalsDoneWrap" class="hidden">
@@ -1340,9 +1340,10 @@ let chat = LS.get("chat", []);
 
 
 // ---- Goals: money kept for something ----
-// A goal is an earmark, not a transfer: Padi keeps count and the money stays
-// in the bank. Money set aside leaves the spendable balance, so the safe
-// number never tells the user to spend rent money.
+// Padi cannot hold money. The user moves money into savings in their bank
+// app; that records as a transaction, Padi spots the savings transfer and
+// credits the goal. Money set aside leaves the spendable balance, so the
+// safe number never tells the user to spend rent money.
 function sanitizeGoals(raw) {
   if (!Array.isArray(raw)) return [];
   return raw.filter(g => g && typeof g === "object").map((g, i) => ({
@@ -1939,11 +1940,11 @@ function renderGoalsPage() {
   const list = activeGoals().slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const done = goals.filter(g => g.finished);
   document.getElementById("goalsSummary").innerHTML = list.length
-    ? '<div class="an-row"><div><div class="an-what">Kept for goals</div><div class="an-sub">Still in your banks — Padi is keeping count</div></div>' +
+    ? '<div class="an-row"><div><div class="an-what">Kept for goals</div><div class="an-sub">In savings in your bank app — Padi spots the transfers</div></div>' +
       '<div class="an-amt">' + goalMoney(s.goalsTotal) + '</div></div>' +
       '<div class="an-row"><div><div class="an-what">Free to spend</div><div class="an-sub">What your safe number stands on</div></div>' +
       '<div class="an-amt">' + goalMoney(Math.max(0, s.spendable)) + '</div></div>'
-    : '<p class="lede" style="margin:0">No goals yet. Add one for rent, school fees, a car — anything you are keeping money for. Padi keeps count; the money stays in your bank.</p>';
+    : '<p class="lede" style="margin:0">No goals yet. Add one for rent, school fees, a car — anything you are keeping money for. Move money to savings in your bank app and Padi spots the transfer, credits your goal, and keeps it out of your safe number.</p>';
   document.getElementById("goalsList").innerHTML = list.map(goalCardHtml).join("");
   document.getElementById("goalsDoneWrap").classList.toggle("hidden", !done.length);
   document.getElementById("goalsDoneList").innerHTML = done.map(goalCardHtml).join("");
@@ -2086,11 +2087,11 @@ function renderGoalMovePreview() {
     const afterSpendable = s.spendable + (goalMoveMode === "finish" ? g.setAsideKobo : (g.finished ? 0 : g.setAsideKobo));
     const safeAfter = dailySafeForSpendable(afterSpendable, s);
     box.innerHTML = goalMoveMode === "finish"
-      ? "<b>Finish " + escapeHtml(g.name) + "?</b> The ₦" + naira(g.setAsideKobo) + " kept for it becomes free to spend again. " +
+      ? "<b>Finish " + escapeHtml(g.name) + "?</b> Move the ₦" + naira(g.setAsideKobo) + " back from savings in your bank app to spend it — Padi spots the transfer and it becomes free again. " +
         "Your safe number goes from ₦" + naira(s.dailySafe) + " to ₦" + naira(safeAfter) + " a day."
       : "<b>Delete " + escapeHtml(g.name) + "?</b> " + (g.finished || !g.setAsideKobo
         ? "The goal will be removed."
-        : "The ₦" + naira(g.setAsideKobo) + " kept for it becomes free to spend again. Your safe number goes from ₦" +
+        : "The ₦" + naira(g.setAsideKobo) + " in savings for it becomes free to spend again once you move it back in your bank app — Padi spots the transfer. Your safe number goes from ₦" +
           naira(s.dailySafe) + " to ₦" + naira(safeAfter) + " a day.");
     confirm.disabled = false;
     return;
@@ -2119,12 +2120,14 @@ function renderGoalMovePreview() {
   let html = "Your safe number goes from <b>₦" + naira(s.dailySafe) + "</b> to <b>₦" + naira(safeAfter) + " a day</b>. " +
     escapeHtml(g.name) + " will be " + progressAfter + "% there.";
   if (goalMoveMode === "aside") {
-    const bankWords = banks.length === 1 ? "your " + banks[0].name : banks.length > 1 ? "your " + banks[0].name : "your bank";
-    html += "<br><br>Padi will keep count of this as " + escapeHtml(g.name.toLowerCase()) + " money. It stays in " + escapeHtml(bankWords) + ".";
+    const bankApp = banks.length ? "your " + banks[0].name + " app" : "your bank app";
+    html += "<br><br>Move this to your savings in " + escapeHtml(bankApp) + ". Padi spots the savings transfer and credits your " + escapeHtml(g.name.toLowerCase()) + " goal — and keeps it out of your safe number.";
     if (safeAfter < FLOOR_PER_DAY) {
       html += '<br><br><span class="warn">Careful:</span> that leaves under ₦3,000 a day for food and transport. Set aside less, or move the goal date.';
     }
   } else {
+    const bankApp = banks.length ? "your " + banks[0].name + " app" : "your bank app";
+    html += "<br><br>Move this back from savings to your main balance in " + escapeHtml(bankApp) + ". Padi spots the transfer and your safe number goes back up.";
     const plan = goalPlan(g);
     if (plan.spare > 0) {
       const months = amount / plan.spare;
@@ -2144,14 +2147,14 @@ function openGoalMove(mode) {
   document.getElementById("goalMoveTitle").textContent =
     mode === "aside" ? "Set aside" : mode === "back" ? "Take back" : mode === "finish" ? "Finish goal" : "Delete goal";
   document.getElementById("goalMoveLede").textContent =
-    mode === "aside" ? "Keep money for " + g.name + ". It stays in your bank — Padi keeps count."
-    : mode === "back" ? "Free some of the money kept for " + g.name + "."
-    : mode === "finish" ? "You reached " + g.name + ". Release the money when you are ready to use it."
+    mode === "aside" ? "Keep money for " + g.name + ". Move it to savings in your bank app — Padi spots the transfer."
+    : mode === "back" ? "Move some of the " + g.name + " savings back to your main balance in your bank app — Padi spots the transfer."
+    : mode === "finish" ? "You reached " + g.name + ". Move the money back from savings in your bank app when you are ready to use it."
     : "Remove " + g.name + " from your goals.";
   document.getElementById("goalMoveAmountWrap").classList.toggle("hidden", mode === "finish" || mode === "delete");
   document.getElementById("goalMoveAmount").value = "";
   document.getElementById("goalMoveConfirm").textContent =
-    mode === "aside" ? "Set it aside" : mode === "back" ? "Take it back" : mode === "finish" ? "Finish goal" : "Delete goal";
+    mode === "aside" ? "I've moved it" : mode === "back" ? "I've moved it back" : mode === "finish" ? "Finish goal" : "Delete goal";
   document.getElementById("goalMoveError").className = "error";
   renderGoalMovePreview();
   showGoalView("goalMoveView");
@@ -3122,7 +3125,7 @@ function goalReply(tt, t, s, amount) {
   const asksProgress = /how is|how are|going|progress|doing/.test(tt);
   if (!mentionsGoal && !(g && asksProgress)) return null;
   if (!list.length) {
-    return "You have no goals yet. Add one in Goals — rent, school fees, a car — and Padi will keep that money out of your safe number.";
+    return "You have no goals yet. Add one in Goals — rent, school fees, a car — then move money to savings in your bank app. Padi spots the transfer and keeps it out of your safe number.";
   }
   if (asksList && !g) {
     return "You are saving for: " + list.map(x => {
@@ -3151,7 +3154,7 @@ function goalReply(tt, t, s, amount) {
     if (safeAfter < FLOOR_PER_DAY) {
       answer += " Careful though — that is under ₦3,000 a day for food and transport, so it would feel tight.";
     }
-    answer += " Set it aside from the goal page when you are ready — the money stays in your bank, Padi keeps count.";
+    answer += " Move it to savings in your bank app when you are ready — Padi spots the transfer and credits your goal.";
     return answer;
   }
   return goalChatAnswer(g, s);
