@@ -210,7 +210,7 @@
   .chart-totals { margin-top: 12px; font-size: 14px; font-weight: 700; color: #D7E4FA; }
   #chartSvg svg { display: block; width: 100%; height: auto; margin-top: 4px; }
   .chart-legend { display: flex; gap: 22px; justify-content: center; margin-top: 8px; font-size: 13px; color: #8EA6CC; }
-  .chart-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .chart-legend .dot { display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
   .dot-in { background: #2ED3A6; }
   .dot-out { background: #2E8BFF; }
 
@@ -1183,8 +1183,9 @@ function render() {
 }
 
 // ---- Money in and out chart ----
-// Paired bars from the real log: money in beside money out for each day,
-// week, month or year. Empty periods stay empty — nothing is invented.
+// Two flowing lines from the real log: money in and money out for each day,
+// week, month or year. The curve is monotone between points, so it never
+// dips below zero or invents a peak. Empty periods stay empty.
 function chartBuckets(period) {
   const ranges = [];
   const dayMs = 86400000;
@@ -1226,6 +1227,26 @@ function compactNaira(kobo) {
   const r = v >= 100 ? Math.round(v) : Math.round(v * 10) / 10;
   return String(r).replace(/\.0$/, "") + "k";
 }
+function smoothPath(pts) {
+  // Monotone cubic interpolation (Fritsch–Carlson) drawn as Bézier segments:
+  // the curve stays within each pair of neighbouring values, so a salary-day
+  // spike peaks exactly at its point and flat stretches hug the axis.
+  const n = pts.length, d = [], m = new Array(n);
+  for (let i = 0; i < n - 1; i++) d.push((pts[i + 1].y - pts[i].y) / (pts[i + 1].x - pts[i].x));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (d[i - 1] === 0 || d[i] === 0 || (d[i - 1] < 0) !== (d[i] < 0)) m[i] = 0;
+    else m[i] = 2 / (1 / d[i - 1] + 1 / d[i]);
+  }
+  let path = "M" + pts[0].x.toFixed(1) + " " + pts[0].y.toFixed(1);
+  for (let i = 0; i < n - 1; i++) {
+    const h = pts[i + 1].x - pts[i].x;
+    path += "C" + (pts[i].x + h / 3).toFixed(1) + " " + (pts[i].y + m[i] * h / 3).toFixed(1) + " " +
+      (pts[i + 1].x - h / 3).toFixed(1) + " " + (pts[i + 1].y - m[i + 1] * h / 3).toFixed(1) + " " +
+      pts[i + 1].x.toFixed(1) + " " + pts[i + 1].y.toFixed(1);
+  }
+  return path;
+}
 function renderChart() {
   document.querySelectorAll("#chartChips .chip").forEach(c =>
     c.classList.toggle("on", c.dataset.period === chartPeriod));
@@ -1240,7 +1261,10 @@ function renderChart() {
   const baseY = top + plotH;
   const max = Math.max(1, ...buckets.map(b => Math.max(b.inKobo, b.outKobo)));
   const slot = plotW / buckets.length;
-  const pairW = slot * 0.72, gap = 2, barW = (pairW - gap) / 2;
+  const xAt = i => left + slot * i + slot / 2;
+  const yAt = v => baseY - v / max * plotH;
+  const inPts = buckets.map((b, i) => ({ x: xAt(i), y: yAt(b.inKobo) }));
+  const outPts = buckets.map((b, i) => ({ x: xAt(i), y: yAt(b.outKobo) }));
   // Value labels only where they fit without clutter: day and month views.
   const showLabels = !balanceHidden && (chartPeriod === "day" || chartPeriod === "month");
   let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Money in and out chart">';
@@ -1248,17 +1272,40 @@ function renderChart() {
     const y = (baseY - plotH * f).toFixed(1);
     svg += '<line x1="' + left + '" y1="' + y + '" x2="' + (W - right) + '" y2="' + y + '" stroke="#1D3A66" stroke-width="1" opacity="0.55"/>';
   });
-  buckets.forEach((b, i) => {
-    const cx = left + slot * i + slot / 2;
-    const inX = cx - pairW / 2, outX = inX + barW + gap;
-    const inH = b.inKobo / max * plotH, outH = b.outKobo / max * plotH;
-    if (b.inKobo > 0) svg += '<rect x="' + inX.toFixed(1) + '" y="' + (baseY - inH).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + inH.toFixed(1) + '" rx="3" fill="#2ED3A6"/>';
-    if (b.outKobo > 0) svg += '<rect x="' + outX.toFixed(1) + '" y="' + (baseY - outH).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + outH.toFixed(1) + '" rx="3" fill="#2E8BFF"/>';
-    if (showLabels && b.inKobo > 0) svg += '<text x="' + (inX + barW / 2).toFixed(1) + '" y="' + (baseY - inH - 5).toFixed(1) + '" text-anchor="middle" font-size="9.5" fill="#8EA6CC">' + compactNaira(b.inKobo) + '</text>';
-    if (showLabels && b.outKobo > 0) svg += '<text x="' + (outX + barW / 2).toFixed(1) + '" y="' + (baseY - outH - 5).toFixed(1) + '" text-anchor="middle" font-size="9.5" fill="#8EA6CC">' + compactNaira(b.outKobo) + '</text>';
-    svg += '<text x="' + cx.toFixed(1) + '" y="' + (baseY + 17) + '" text-anchor="middle" font-size="10.5" fill="#8EA6CC">' + b.label + '</text>';
-  });
+  // Soft area fill under each line, then the axis, lines and dots.
+  const area = pts => smoothPath(pts) +
+    "L" + pts[pts.length - 1].x.toFixed(1) + " " + baseY +
+    "L" + pts[0].x.toFixed(1) + " " + baseY + "Z";
+  svg += '<path d="' + area(outPts) + '" fill="#2E8BFF" opacity="0.13"/>';
+  svg += '<path d="' + area(inPts) + '" fill="#2ED3A6" opacity="0.13"/>';
   svg += '<line x1="' + left + '" y1="' + baseY + '" x2="' + (W - right) + '" y2="' + baseY + '" stroke="#2A4A7F" stroke-width="1.5"/>';
+  svg += '<path d="' + smoothPath(outPts) + '" fill="none" stroke="#2E8BFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
+  svg += '<path d="' + smoothPath(inPts) + '" fill="none" stroke="#2ED3A6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
+  const dots = (pts, colour) => pts.map(p =>
+    '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3" fill="' + colour + '" stroke="#10233F" stroke-width="1.5"/>').join("");
+  svg += dots(outPts, "#2E8BFF") + dots(inPts, "#2ED3A6");
+  if (showLabels) {
+    buckets.forEach((b, i) => {
+      const labels = [];
+      if (b.inKobo > 0) labels.push({ v: b.inKobo, y: inPts[i].y, fill: "#5FE3C0" });
+      if (b.outKobo > 0) labels.push({ v: b.outKobo, y: outPts[i].y, fill: "#6DB3FF" });
+      labels.sort((a, b2) => a.y - b2.y); // higher point first
+      labels.forEach((lab, k) => {
+        let ly = lab.y - 9;
+        if (k === 1 && lab.y - labels[0].y < 20) {
+          // Points too close for two labels above: put the lower one under
+          // its point, or drop it if there is no room above the axis.
+          ly = lab.y + 16;
+          if (ly > baseY - 3) return;
+        }
+        if (ly < 10) ly = 10;
+        svg += '<text x="' + xAt(i).toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" font-size="9.5" fill="' + lab.fill + '">' + compactNaira(lab.v) + '</text>';
+      });
+    });
+  }
+  buckets.forEach((b, i) => {
+    svg += '<text x="' + xAt(i).toFixed(1) + '" y="' + (baseY + 17) + '" text-anchor="middle" font-size="10.5" fill="#8EA6CC">' + b.label + '</text>';
+  });
   svg += "</svg>";
   document.getElementById("chartSvg").innerHTML = svg;
 }
