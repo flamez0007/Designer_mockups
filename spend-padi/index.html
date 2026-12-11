@@ -191,6 +191,25 @@
     width: 100%; padding: 14px; border: 1px solid rgba(255,138,128,.45); border-radius: 12px;
     background: rgba(255,122,122,.08); color: #FF9A94; font-size: 16px; font-weight: 800; cursor: pointer;
   }
+  .drawer-startover {
+    width: 100%; margin-top: 10px; padding: 14px; border: 1px solid #2A4A7F; border-radius: 12px;
+    background: transparent; color: #D7E4FA; font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  .drawer-foot-note { margin: 10px 2px 0; font-size: 13px; line-height: 1.45; color: #8EA6CC; text-align: center; }
+  .reset-backdrop {
+    position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
+    padding: 20px; background: rgba(3, 10, 24, .72);
+  }
+  .reset-backdrop.hidden { display: none; }
+  .reset-card {
+    width: 100%; max-width: 420px; padding: 24px 22px; border: 1px solid #2A4A7F; border-radius: 20px;
+    background: #0B1C38; color: #F2F7FF; box-shadow: 0 24px 60px rgba(0,0,0,.45);
+  }
+  .reset-card h2 { font-size: 24px; font-weight: 800; letter-spacing: -.4px; }
+  .reset-card p { margin-top: 12px; font-size: 15px; line-height: 1.55; color: #B9CBE8; }
+  .reset-card .btn { margin-top: 14px; }
+  .reset-card .btn.danger { background: #C93A32; color: #fff; }
+  .reset-card .btn.danger:active { background: #A92E27; }
   .setting-row {
     display: flex; align-items: center; justify-content: space-between; gap: 16px;
     padding: 16px 0; border-top: 1px solid #1D3A66;
@@ -1097,8 +1116,21 @@
     </div>
     <div class="drawer-foot">
       <button class="drawer-logout" id="logoutBtn" type="button">Log out</button>
+      <button class="drawer-startover" id="startOverBtn" type="button">Start over</button>
+      <p class="drawer-foot-note">Log out keeps your data on this device. Start over deletes it.</p>
     </div>
   </aside>
+
+  <!-- Start over confirmation -->
+  <div class="reset-backdrop hidden" id="startOverDialog" role="dialog" aria-modal="true" aria-labelledby="startOverTitle">
+    <div class="reset-card">
+      <h2 id="startOverTitle">Start over?</h2>
+      <p>This deletes your account and all your Spend Padi data on this device — transactions, goals, your plan and connected banks — and takes you back to the beginning. This cannot be undone.</p>
+      <p>To keep your data and just sign out, use Log out instead.</p>
+      <button class="btn ghost" id="startOverCancel" type="button">Cancel</button>
+      <button class="btn danger" id="startOverConfirm" type="button">Start over</button>
+    </div>
+  </div>
 
   <!-- Bottom tab bar -->
   <nav class="tabbar">
@@ -3745,6 +3777,59 @@ function sendChat(text) {
   }, 800);
 }
 
+// ---- Starting over ----
+// A new registration, or an explicit start over, wipes the previous
+// account's saved state first — registering newly must never inherit the
+// old login's data. Existing accounts are never wiped on load; this only
+// runs on those two explicit actions.
+function clearStoredState() {
+  try {
+    Object.keys(localStorage)
+      .filter(k => k.indexOf("spendpadi.") === 0)
+      .forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
+}
+function resetAppState(persistSeed) {
+  clearStoredState();
+  account = null;
+  plan = { marginPct: 10, survey: {}, onboarded: false };
+  surveyAnswers = {};
+  onboardingFlow = false;
+  planMode = "setup";
+  planMarginChoice = null;
+  planGoalChoice = true;
+  transactions = seedSalaryTxns(SALARY_KOBO, PAYDAY);
+  chat = [];
+  goals = [];
+  lastCtx = null;
+  balanceHidden = false;
+  chartPeriod = "month";
+  historyPeriod = "yearly";
+  safeLens = "day";
+  bankDropOpen = false;
+  pendingSpend = null;
+  analysisOpen = false;
+  trendOpen = false;
+  historyBankSelection = null;
+  historyBankPanelOpen = false;
+  selectedGoalId = null;
+  editingGoalId = null;
+  goalMoveMode = "aside";
+  selectedCat = "food";
+  selectedInCat = "work";
+  bankMode = "connect";
+  selectedBanks = [];
+  banks = splitAcrossBanks(["GTBank", "Kuda"], compute().balance);
+  if (persistSeed) {
+    LS.set("txns", transactions);
+    LS.set("banks", banks);
+  }
+  ["suName", "suEmail", "suPass", "suPassConfirm", "liEmail", "liPass"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+}
+
 // ---- Onboarding wiring ----
 document.getElementById("welcomeSignup").addEventListener("click", () => showStep("stepSignup"));
 document.getElementById("welcomeLogin").addEventListener("click", () => showStep("stepLogin"));
@@ -3858,6 +3943,7 @@ document.getElementById("suBtn").addEventListener("click", () => {
   if (!confirmInput.value) { setFieldError(confirmInput, document.getElementById("suConfirmError"), "Type your password again so we know it matches."); firstBad = firstBad || confirmInput; }
   else if (!checkConfirm()) firstBad = firstBad || confirmInput;
   if (firstBad) { firstBad.focus(); return; }
+  resetAppState(true);
   account = { name, email, pass };
   LS.set("account", account);
   LS.set("session", true);
@@ -4006,6 +4092,7 @@ document.getElementById("menuDrawer").addEventListener("change", e => {
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  closeStartOverDialog();
   if (menuOpen) closeMenu();
   if (historyBankPanelOpen) {
     historyBankPanelOpen = false;
@@ -4016,6 +4103,24 @@ document.getElementById("logoutBtn").addEventListener("click", () => {
   closeMenu();
   LS.set("session", false);
   showOnboarding("stepLogin");
+});
+function closeStartOverDialog() {
+  document.getElementById("startOverDialog").classList.add("hidden");
+}
+document.getElementById("startOverBtn").addEventListener("click", () => {
+  document.getElementById("startOverDialog").classList.remove("hidden");
+  document.getElementById("startOverCancel").focus();
+});
+document.getElementById("startOverCancel").addEventListener("click", closeStartOverDialog);
+document.getElementById("startOverDialog").addEventListener("click", e => {
+  if (e.target.id === "startOverDialog") closeStartOverDialog();
+});
+document.getElementById("startOverConfirm").addEventListener("click", () => {
+  closeStartOverDialog();
+  closeMenu();
+  resetAppState(false);
+  showOnboarding("stepWelcome");
+  window.scrollTo(0, 0);
 });
 document.getElementById("tabToday").addEventListener("click", () => switchTab("today"));
 document.getElementById("tabChat").addEventListener("click", () => switchTab("chat"));
