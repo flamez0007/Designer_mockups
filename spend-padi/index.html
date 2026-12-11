@@ -348,6 +348,18 @@
   .goal-preview .warn { color: #FFB86B; font-weight: 700; }
   .goal-preview .good { color: #2ED3A6; font-weight: 700; }
   .goal-quick { margin-top: 10px; }
+  .goal-share-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding-top: 18px; border-top: 1px solid #1D3A66; }
+  .goal-share-row label { margin: 0; }
+  .goal-share-row small, .goal-privacy { display: block; color: #8EA6CC; font-size: 13px; line-height: 1.45; margin-top: 3px; }
+  .goal-member-row { display: grid; grid-template-columns: 1fr 44px; gap: 10px; align-items: center; margin-top: 10px; }
+  .goal-member-row input { margin: 0; }
+  .goal-member-remove { width: 44px; height: 44px; border-radius: 12px; border: 1px solid #1D3A66; background: #0B1C38; color: #A9C6F5; font-size: 20px; cursor: pointer; }
+  .goal-member-remove:disabled { opacity: .35; cursor: not-allowed; }
+  .goal-add-member { margin-top: 12px; }
+  .goal-contributors { margin-top: 16px; padding-top: 14px; border-top: 1px solid #1D3A66; }
+  .goal-contributors h3 { font-size: 14px; margin: 0 0 8px; }
+  .goal-contributor { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; font-size: 14px; }
+  .goal-contributor span { color: #A9C6F5; }
   input[type="date"] { color-scheme: dark; }
   input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.75); }
   .earn-line { margin-top: 14px; font-size: 14px; color: #8EA6CC; text-align: center; }
@@ -910,6 +922,19 @@
             <input type="number" id="goalTarget" placeholder="600000" min="0" step="1000">
             <label for="goalDate">Date you need it by</label>
             <input type="date" id="goalDate">
+            <div class="goal-share-row">
+              <div>
+                <label for="goalShareToggle">Share with family</label>
+                <small>Save towards this goal together.</small>
+              </div>
+              <label class="switch" aria-label="Share with family"><input type="checkbox" id="goalShareToggle"><span class="track"></span></label>
+            </div>
+            <div id="goalShareWrap" class="hidden">
+              <p class="goal-privacy">Members only see this goal — never your balance or spending.</p>
+              <label>Who is saving with you?</label>
+              <div id="goalMembers"></div>
+              <button class="btn ghost goal-add-member" id="goalAddMember" type="button">Add another person</button>
+            </div>
             <div class="goal-preview" id="goalFormPreview"></div>
             <p class="error" id="goalFormError"></p>
             <button class="btn" id="goalSaveBtn" type="button">Save goal</button>
@@ -923,6 +948,10 @@
           <p class="lede" id="goalMoveLede" style="margin-top:6px"></p>
           <div class="card">
             <div id="goalMoveAmountWrap">
+              <div id="goalMoveWhoWrap" class="hidden">
+                <label for="goalMoveWho" id="goalMoveWhoLabel">Who moved this?</label>
+                <select id="goalMoveWho"></select>
+              </div>
               <label for="goalMoveAmount">Amount (₦)</label>
               <input type="number" id="goalMoveAmount" placeholder="30000" min="0" step="1000">
               <div class="chips goal-quick" id="goalMoveQuick">
@@ -1346,30 +1375,73 @@ let chat = LS.get("chat", []);
 // safe number never tells the user to spend rent money.
 function sanitizeGoals(raw) {
   if (!Array.isArray(raw)) return [];
-  return raw.filter(g => g && typeof g === "object").map((g, i) => ({
-    id: String(g.id || ("goal-" + i + "-" + Date.now())),
-    name: String(g.name || "Goal").slice(0, 50),
-    targetKobo: Math.max(0, Math.round(Number(g.targetKobo) || 0)),
-    date: /^\d{4}-\d{2}-\d{2}$/.test(g.date || "") ? g.date : isoDate(today),
-    setAsideKobo: Math.max(0, Math.round(Number(g.setAsideKobo) || 0)),
-    finished: g.finished === true,
-    createdAt: Number(g.createdAt) || Date.now()
-  })).filter(g => g.targetKobo > 0);
+  return raw.filter(g => g && typeof g === "object").map((g, i) => {
+    const oldSetAside = Math.max(0, Math.round(Number(g.setAsideKobo) || 0));
+    const members = Array.isArray(g.members) ? g.members
+      .filter(m => m && typeof m === "object" && String(m.name || "").trim())
+      .map((m, j) => ({
+        id: String(m.id || ("member-" + i + "-" + j + "-" + Date.now())),
+        name: String(m.name).trim().slice(0, 40),
+        contributedKobo: Math.max(0, Math.round(Number(m.contributedKobo) || 0))
+      })) : [];
+    const shared = g.shared === true && members.length > 0;
+    // Older goals have no contribution split: everything kept was yours.
+    const yourContributionKobo = g.yourContributionKobo === undefined
+      ? oldSetAside
+      : Math.max(0, Math.round(Number(g.yourContributionKobo) || 0));
+    const goal = {
+      id: String(g.id || ("goal-" + i + "-" + Date.now())),
+      name: String(g.name || "Goal").slice(0, 50),
+      targetKobo: Math.max(0, Math.round(Number(g.targetKobo) || 0)),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(g.date || "") ? g.date : isoDate(today),
+      setAsideKobo: 0,
+      shared,
+      members: shared ? members : [],
+      yourContributionKobo,
+      finished: g.finished === true,
+      createdAt: Number(g.createdAt) || Date.now()
+    };
+    goal.setAsideKobo = goalPotKobo(goal);
+    return goal;
+  }).filter(g => g.targetKobo > 0);
 }
 let goals = sanitizeGoals(LS.get("goals", []));
 function saveGoals() { LS.set("goals", goals); }
 function activeGoals() { return goals.filter(g => !g.finished); }
+function goalMembers(g) { return g && g.shared && Array.isArray(g.members) ? g.members : []; }
+function isSharedGoal(g) { return goalMembers(g).length > 0; }
+function goalYourKobo(g) {
+  if (!g) return 0;
+  return g.yourContributionKobo === undefined
+    ? Math.max(0, g.setAsideKobo || 0)
+    : Math.max(0, g.yourContributionKobo || 0);
+}
+function goalPotKobo(g) {
+  if (!g) return 0;
+  return goalYourKobo(g) + goalMembers(g).reduce((a, m) => a + Math.max(0, m.contributedKobo || 0), 0);
+}
+function syncGoalPot(g) { if (g) g.setAsideKobo = goalPotKobo(g); return g; }
+function goalContributors(g) {
+  return [{ key: "you", name: "You", contributedKobo: goalYourKobo(g) }]
+    .concat(goalMembers(g).map(m => ({ key: m.id, name: m.name, contributedKobo: Math.max(0, m.contributedKobo || 0) })));
+}
+function goalSharedWithLabel(g) {
+  const names = goalMembers(g).map(m => m.name);
+  return names.length ? "shared with " + names.join(", ") : "";
+}
+// Only your own contributions are kept out of your spendable balance.
+// Family members' money grows the pot and never touches your safe number.
 function goalsTotalKobo() {
-  return activeGoals().reduce((a, g) => a + Math.max(0, g.setAsideKobo || 0), 0);
+  return activeGoals().reduce((a, g) => a + goalYourKobo(g), 0);
 }
 function goalById(id) { return goals.find(g => g.id === id) || null; }
-function goalRemainingKobo(g) { return Math.max(0, g.targetKobo - g.setAsideKobo); }
+function goalRemainingKobo(g) { return Math.max(0, g.targetKobo - goalPotKobo(g)); }
 function goalDateLabel(g) {
   const d = new Date(g.date + "T00:00:00");
   return isNaN(d.getTime()) ? g.date : d.getDate() + " " + monthNames[d.getMonth()] + " " + d.getFullYear();
 }
 function goalPlan(g, extraSetAsideKobo) {
-  const setAside = g.setAsideKobo + (extraSetAsideKobo || 0);
+  const setAside = goalPotKobo(g) + (extraSetAsideKobo || 0);
   const remaining = Math.max(0, g.targetKobo - setAside);
   const targetDate = new Date(g.date + "T00:00:00");
   const daysLeft = isNaN(targetDate.getTime()) ? 0 : daysBetween(today, targetDate);
@@ -1393,7 +1465,8 @@ function goalPlan(g, extraSetAsideKobo) {
   return { remaining, daysLeft, overdue, perDay, perWeek, perMonth, spare, status,
     progress: g.targetKobo > 0 ? Math.min(1, setAside / g.targetKobo) : 0 };
 }
-function goalStatusLabel(plan) {
+function goalStatusLabel(plan, g) {
+  if (g && isSharedGoal(g) && plan.status !== "reached" && plan.status !== "overdue") return "Shared";
   return plan.status === "reached" ? "Reached"
     : plan.status === "overdue" ? "Date passed"
     : plan.status === "on track" ? "On track"
@@ -1893,9 +1966,10 @@ function goalCardHtml(g) {
   return '<button class="card goal-card" type="button" data-goal-id="' + escapeHtml(g.id) + '">' +
     '<div class="goal-card-head"><h3>' + escapeHtml(g.name) + '</h3>' +
     '<span class="goal-status' + (plan.status === "behind" || plan.status === "overdue" ? " behind" : "") + '">' +
-    (g.finished ? "Finished" : goalStatusLabel(plan)) + '</span></div>' +
-    '<p class="goal-meta">' + goalMoney(g.setAsideKobo) + ' of ' + goalMoney(g.targetKobo) +
-    ' · by ' + goalDateLabel(g) + (g.finished ? "" : ' · ' + goalMoney(plan.remaining) + ' to go') + '</p>' +
+    (g.finished ? "Finished" : goalStatusLabel(plan, g)) + '</span></div>' +
+    '<p class="goal-meta">' + goalMoney(goalPotKobo(g)) + ' of ' + goalMoney(g.targetKobo) +
+    ' · by ' + goalDateLabel(g) + (g.finished ? "" : ' · ' + goalMoney(plan.remaining) + ' to go') +
+    (isSharedGoal(g) ? ' · ' + escapeHtml(goalSharedWithLabel(g)) : '') + '</p>' +
     '<div class="goal-progress" aria-hidden="true"><span style="width:' + pct + '%"></span></div></button>';
 }
 function renderGoalsStrip() {
@@ -1909,8 +1983,9 @@ function renderGoalsStrip() {
   }
   const plan = goalPlan(g);
   strip.innerHTML = '<div class="goals-strip-top"><b>' + escapeHtml(g.name) + '</b>' +
-    '<span class="strip-amt">' + goalMoney(g.setAsideKobo) + ' of ' + goalMoney(g.targetKobo) + '</span></div>' +
-    '<small>' + goalStatusLabel(plan) + ' · by ' + goalDateLabel(g) + ' · see all goals ›</small>' +
+    '<span class="strip-amt">' + goalMoney(goalPotKobo(g)) + ' of ' + goalMoney(g.targetKobo) + '</span></div>' +
+    '<small>' + goalStatusLabel(plan, g) + ' · by ' + goalDateLabel(g) +
+    (isSharedGoal(g) ? ' · ' + escapeHtml(goalSharedWithLabel(g)) : '') + ' · see all goals ›</small>' +
     '<div class="goal-progress" aria-hidden="true"><span style="width:' + Math.round(plan.progress * 100) + '%"></span></div>';
 }
 function renderGoalsMore() {
@@ -1925,9 +2000,11 @@ function renderGoalsMore() {
   const g = nearestGoal();
   const plan = goalPlan(g);
   wrap.innerHTML = '<div class="an-row"><div><div class="an-what">' + escapeHtml(g.name) + '</div>' +
-    '<div class="an-sub">' + goalStatusLabel(plan) + ' · by ' + goalDateLabel(g) + '</div></div>' +
-    '<div class="an-amt">' + goalMoney(g.setAsideKobo) + ' / ' + goalMoney(g.targetKobo) + '</div></div>' +
-    '<p class="lede" style="margin:10px 0 0">' + goalMoney(s.goalsTotal) + ' kept for ' + list.length +
+    '<div class="an-sub">' + goalStatusLabel(plan, g) + ' · by ' + goalDateLabel(g) +
+    (isSharedGoal(g) ? ' · ' + escapeHtml(goalSharedWithLabel(g)) : '') + '</div></div>' +
+    '<div class="an-amt">' + goalMoney(goalPotKobo(g)) + ' / ' + goalMoney(g.targetKobo) + '</div></div>' +
+    '<p class="lede" style="margin:10px 0 0">' + goalMoney(s.goalsTotal) +
+    (list.some(isSharedGoal) ? ' of your money kept for ' : ' kept for ') + list.length +
     (list.length === 1 ? " goal" : " goals") + ' · ' + goalMoney(Math.max(0, s.spendable)) + ' free to spend.</p>';
 }
 function showGoalView(view) {
@@ -1940,7 +2017,7 @@ function renderGoalsPage() {
   const list = activeGoals().slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const done = goals.filter(g => g.finished);
   document.getElementById("goalsSummary").innerHTML = list.length
-    ? '<div class="an-row"><div><div class="an-what">Kept for goals</div><div class="an-sub">In savings in your bank app — Padi spots the transfers</div></div>' +
+    ? '<div class="an-row"><div><div class="an-what">' + (list.some(isSharedGoal) ? "Your money kept for goals" : "Kept for goals") + '</div><div class="an-sub">In savings in your bank app — Padi spots the transfers</div></div>' +
       '<div class="an-amt">' + goalMoney(s.goalsTotal) + '</div></div>' +
       '<div class="an-row"><div><div class="an-what">Free to spend</div><div class="an-sub">What your safe number stands on</div></div>' +
       '<div class="an-amt">' + goalMoney(Math.max(0, s.spendable)) + '</div></div>'
@@ -1971,6 +2048,12 @@ function goalPlanText(g) {
   if (g.finished) return "Finished. The money is free to spend again.";
   if (plan.status === "reached") return "You have reached this goal. Finish it when you are ready to spend the money on it.";
   const pace = "That is about ₦" + fmt(plan.perDay) + " a day, ₦" + fmt(plan.perWeek) + " a week, or ₦" + fmt(plan.perMonth) + " a month.";
+  if (isSharedGoal(g)) {
+    const sharedPace = "Together, that is about ₦" + fmt(plan.perDay) + " a day, ₦" + fmt(plan.perWeek) +
+      " a week, or ₦" + fmt(plan.perMonth) + " a month for the whole pot.";
+    if (plan.overdue) return sharedPace + " The date has passed, so move the date or put in what you can now.";
+    return sharedPace + " Split it however works for your family — only your part comes out of your safe number.";
+  }
   if (plan.overdue) return pace + " The date has passed, so Padi cannot promise it by then — move the date or set aside what you can now.";
   if (plan.status === "on track") {
     return pace + " You have about ₦" + fmt(plan.spare) + " a month spare — this fits.";
@@ -1987,17 +2070,24 @@ function renderGoalDetail() {
   const plan = goalPlan(g);
   const pct = Math.round(plan.progress * 100);
   let html = '<h2 class="history-title">' + escapeHtml(g.name) + '</h2>' +
-    '<p class="lede" style="margin-top:6px">By ' + goalDateLabel(g) + ' · ' + (g.finished ? "Finished" : goalStatusLabel(plan)) + '</p>' +
-    '<div class="card"><div class="goal-card-head"><b style="font-size:20px">' + goalMoney(g.setAsideKobo) + '</b>' +
+    '<p class="lede" style="margin-top:6px">By ' + goalDateLabel(g) + ' · ' + (g.finished ? "Finished" : goalStatusLabel(plan, g)) +
+    (isSharedGoal(g) ? ' · ' + escapeHtml(goalSharedWithLabel(g)) : '') + '</p>' +
+    '<div class="card"><div class="goal-card-head"><b style="font-size:20px">' + goalMoney(goalPotKobo(g)) + '</b>' +
     '<span class="goal-meta">of ' + goalMoney(g.targetKobo) + '</span></div>' +
     '<div class="goal-progress" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' +
     '<p class="goal-meta" style="margin-top:10px">' + pct + '% there' +
     (g.finished ? "" : ' · ' + goalMoney(plan.remaining) + ' to go · ' + plan.daysLeft + (plan.daysLeft === 1 ? " day" : " days") + ' left') + '</p>' +
-    '<p style="margin-top:12px;font-size:15px;line-height:1.55">' + escapeHtml(goalPlanText(g)) + '</p></div>';
+    '<p style="margin-top:12px;font-size:15px;line-height:1.55">' + escapeHtml(goalPlanText(g)) + '</p>' +
+    (isSharedGoal(g)
+      ? '<div class="goal-contributors"><h3>Who has put in</h3>' +
+        goalContributors(g).map(c => '<div class="goal-contributor"><span>' + escapeHtml(c.name) + '</span><b>' +
+          goalMoney(c.contributedKobo) + '</b></div>').join("") +
+        '<p class="goal-privacy">Members only see this goal — never your balance or spending.</p></div>'
+      : '') + '</div>';
   if (!g.finished) {
     html += '<div class="goal-actions">' +
       '<button class="btn" type="button" data-goal-action="aside">Set aside</button>' +
-      '<button class="btn ghost" type="button" data-goal-action="back"' + (g.setAsideKobo > 0 ? "" : " disabled") + '>Take back</button>' +
+      '<button class="btn ghost" type="button" data-goal-action="back"' + (goalPotKobo(g) > 0 ? "" : " disabled") + '>Take back</button>' +
       '<button class="btn ghost" type="button" data-goal-action="edit">Edit goal</button>' +
       (plan.status === "reached"
         ? '<button class="btn" type="button" data-goal-action="finish">Finish goal</button>'
@@ -2013,12 +2103,40 @@ function renderGoalDetail() {
   showGoalView("goalDetailView");
 }
 function openGoalDetail(id) { selectedGoalId = id; renderGoalDetail(); }
+function goalMemberRowHtml(member) {
+  const m = member || { id: "", name: "", contributedKobo: 0 };
+  const locked = (m.contributedKobo || 0) > 0;
+  return '<div class="goal-member-row">' +
+    '<input type="text" class="goal-member-name" data-member-id="' + escapeHtml(m.id || "") +
+    '" data-contributed-kobo="' + Math.max(0, m.contributedKobo || 0) +
+    '" value="' + escapeHtml(m.name || "") + '" placeholder="e.g. Adaeze" maxlength="40" autocomplete="off" aria-label="Family member name">' +
+    '<button class="goal-member-remove" type="button" data-remove-member aria-label="Remove ' +
+    escapeHtml(m.name || "person") + '"' + (locked ? ' disabled title="Take their money back before removing them"' : '') + '>×</button></div>';
+}
+function renderGoalMemberRows(members) {
+  const list = members && members.length ? members : [{ id: "", name: "", contributedKobo: 0 }];
+  document.getElementById("goalMembers").innerHTML = list.map(goalMemberRowHtml).join("");
+}
 function goalFormValues() {
+  const shared = document.getElementById("goalShareToggle").checked;
+  const members = Array.from(document.querySelectorAll(".goal-member-name")).map(input => ({
+    id: input.dataset.memberId || "",
+    name: input.value.trim(),
+    contributedKobo: Math.max(0, Number(input.dataset.contributedKobo) || 0)
+  }));
   return {
     name: document.getElementById("goalName").value.trim(),
     target: parseFloat(document.getElementById("goalTarget").value),
-    date: document.getElementById("goalDate").value
+    date: document.getElementById("goalDate").value,
+    shared,
+    members
   };
+}
+function syncGoalShareForm() {
+  const shared = document.getElementById("goalShareToggle").checked;
+  document.getElementById("goalShareWrap").classList.toggle("hidden", !shared);
+  if (shared && !document.querySelector(".goal-member-name")) renderGoalMemberRows([]);
+  renderGoalFormPreview();
 }
 function renderGoalFormPreview() {
   const v = goalFormValues();
@@ -2030,8 +2148,16 @@ function renderGoalFormPreview() {
     return;
   }
   const existing = editingGoalId ? goalById(editingGoalId) : null;
+  const namedMembers = v.members.filter(m => m.name);
   const draft = { name: v.name, targetKobo: Math.round(v.target * 100), date: v.date,
-    setAsideKobo: existing ? existing.setAsideKobo : 0, finished: false };
+    setAsideKobo: existing ? goalPotKobo(existing) : 0,
+    shared: v.shared && namedMembers.length > 0,
+    members: v.shared ? namedMembers.map((m, i) => ({
+      id: m.id || ("draft-member-" + i), name: m.name, contributedKobo: m.contributedKobo || 0
+    })) : [],
+    yourContributionKobo: existing ? goalYourKobo(existing) : 0,
+    finished: false };
+  syncGoalPot(draft);
   box.innerHTML = "<b>Padi's take:</b> " + escapeHtml(goalPlanText(draft));
 }
 function openGoalForm(id) {
@@ -2042,6 +2168,9 @@ function openGoalForm(id) {
   document.getElementById("goalTarget").value = g ? g.targetKobo / 100 : "";
   const fallback = new Date(today.getFullYear(), today.getMonth() + 6, today.getDate());
   document.getElementById("goalDate").value = g ? g.date : isoDate(fallback);
+  document.getElementById("goalShareToggle").checked = !!(g && isSharedGoal(g));
+  renderGoalMemberRows(g ? goalMembers(g) : []);
+  document.getElementById("goalShareWrap").classList.toggle("hidden", !(g && isSharedGoal(g)));
   document.getElementById("goalFormError").className = "error";
   renderGoalFormPreview();
   showGoalView("goalFormView");
@@ -2054,16 +2183,45 @@ function saveGoalForm() {
   if (!v.target || v.target <= 0) return fail("How much do you need in total?");
   if (!v.date || isNaN(new Date(v.date + "T00:00:00").getTime())) return fail("When do you need it by? Pick a date.");
   if (v.date < isoDate(today)) return fail("That date has passed. Pick a date from today onwards.");
+  const existing = editingGoalId ? goalById(editingGoalId) : null;
+  const namedMembers = v.members.filter(m => m.name);
+  if (v.shared && !namedMembers.length) return fail("Who is saving with you? Add at least one person.");
+  if (v.shared && v.members.some(m => !m.name)) return fail("Give every person a name, or remove the empty row.");
+  const seen = new Set();
+  for (const m of namedMembers) {
+    const key = m.name.toLowerCase();
+    if (key === "you" || seen.has(key)) return fail("Use a different name for each person.");
+    seen.add(key);
+  }
+  if (existing && isSharedGoal(existing)) {
+    const keptIds = new Set(namedMembers.map(m => m.id).filter(Boolean));
+    const removedWithMoney = goalMembers(existing).find(m => m.contributedKobo > 0 && (!v.shared || !keptIds.has(m.id)));
+    if (removedWithMoney) {
+      return fail(removedWithMoney.name + " has money in this goal. Take their part back before removing them or turning sharing off.");
+    }
+  }
   err.className = "error";
+  const members = v.shared ? namedMembers.map(m => {
+    const old = existing ? goalMembers(existing).find(x => x.id && x.id === m.id) : null;
+    return {
+      id: old ? old.id : "member-" + Date.now() + "-" + Math.floor(Math.random() * 100000),
+      name: m.name,
+      contributedKobo: old ? old.contributedKobo : 0
+    };
+  }) : [];
   if (editingGoalId) {
-    const g = goalById(editingGoalId);
+    const g = existing;
     if (!g) return;
     g.name = v.name; g.targetKobo = Math.round(v.target * 100); g.date = v.date;
+    g.shared = v.shared; g.members = members;
+    if (g.yourContributionKobo === undefined) g.yourContributionKobo = goalYourKobo(g);
+    syncGoalPot(g);
     selectedGoalId = g.id;
   } else {
     const g = { id: "goal-" + Date.now() + "-" + Math.floor(Math.random() * 100000),
       name: v.name, targetKobo: Math.round(v.target * 100), date: v.date,
-      setAsideKobo: 0, finished: false, createdAt: Date.now() };
+      setAsideKobo: 0, shared: v.shared, members, yourContributionKobo: 0,
+      finished: false, createdAt: Date.now() };
     goals.push(g);
     selectedGoalId = g.id;
   }
@@ -2071,11 +2229,29 @@ function saveGoalForm() {
   render();
   renderGoalDetail();
 }
+function goalMovePerson(g) {
+  const select = document.getElementById("goalMoveWho");
+  const key = select && !document.getElementById("goalMoveWhoWrap").classList.contains("hidden")
+    ? select.value : "you";
+  return goalContributors(g).find(c => c.key === key) || goalContributors(g)[0];
+}
 function goalMoveMaxKobo(g) {
   const s = compute();
-  if (goalMoveMode === "aside") return Math.max(0, Math.min(goalRemainingKobo(g), s.spendable));
-  if (goalMoveMode === "back") return Math.max(0, g.setAsideKobo);
+  const person = goalMovePerson(g);
+  if (goalMoveMode === "aside") {
+    return person.key === "you"
+      ? Math.max(0, Math.min(goalRemainingKobo(g), s.spendable))
+      : Math.max(0, goalRemainingKobo(g));
+  }
+  if (goalMoveMode === "back") return Math.max(0, person.contributedKobo || 0);
   return 0;
+}
+function goalMoveConfirmLabel(g) {
+  if (goalMoveMode === "finish") return "Finish goal";
+  if (goalMoveMode === "delete") return "Delete goal";
+  const person = goalMovePerson(g);
+  if (person.key === "you") return goalMoveMode === "aside" ? "I've moved it" : "I've moved it back";
+  return goalMoveMode === "aside" ? "They've moved it" : "They've moved it back";
 }
 function renderGoalMovePreview() {
   const g = goalById(selectedGoalId);
@@ -2084,50 +2260,97 @@ function renderGoalMovePreview() {
   if (!g) return;
   const s = compute();
   if (goalMoveMode === "finish" || goalMoveMode === "delete") {
-    const afterSpendable = s.spendable + (goalMoveMode === "finish" ? g.setAsideKobo : (g.finished ? 0 : g.setAsideKobo));
+    const yourPart = g.finished ? 0 : goalYourKobo(g);
+    const afterSpendable = s.spendable + yourPart;
     const safeAfter = dailySafeForSpendable(afterSpendable, s);
-    box.innerHTML = goalMoveMode === "finish"
-      ? "<b>Finish " + escapeHtml(g.name) + "?</b> Move the ₦" + naira(g.setAsideKobo) + " back from savings in your bank app to spend it — Padi spots the transfer and it becomes free again. " +
-        "Your safe number goes from ₦" + naira(s.dailySafe) + " to ₦" + naira(safeAfter) + " a day."
-      : "<b>Delete " + escapeHtml(g.name) + "?</b> " + (g.finished || !g.setAsideKobo
-        ? "The goal will be removed."
-        : "The ₦" + naira(g.setAsideKobo) + " in savings for it becomes free to spend again once you move it back in your bank app — Padi spots the transfer. Your safe number goes from ₦" +
-          naira(s.dailySafe) + " to ₦" + naira(safeAfter) + " a day.");
+    if (!isSharedGoal(g)) {
+      box.innerHTML = goalMoveMode === "finish"
+        ? "<b>Finish " + escapeHtml(g.name) + "?</b> Move the ₦" + naira(goalPotKobo(g)) + " back from savings in your bank app to spend it — Padi spots the transfer and it becomes free again. " +
+          "Your safe number goes from ₦" + naira(s.dailySafe) + " to ₦" + naira(safeAfter) + " a day."
+        : "<b>Delete " + escapeHtml(g.name) + "?</b> " + (g.finished || !goalPotKobo(g)
+          ? "The goal will be removed."
+          : "The ₦" + naira(goalPotKobo(g)) + " in savings for it becomes free to spend again once you move it back in your bank app — Padi spots the transfer. Your safe number goes from ₦" +
+            naira(s.dailySafe) + " to ₦" + naira(safeAfter) + " a day.");
+    } else if (goalMoveMode === "finish") {
+      box.innerHTML = "<b>Finish " + escapeHtml(g.name) + "?</b> The pot is ₦" + naira(goalPotKobo(g)) +
+        ". Your part is ₦" + naira(goalYourKobo(g)) + " — move that back from savings in your bank app to spend it, and Padi spots the transfer. " +
+        "Everyone else's part stays theirs to move back from their own savings. " +
+        (yourPart > 0
+          ? "Your safe number goes from ₦" + naira(s.dailySafe) + " to ₦" + naira(safeAfter) + " a day."
+          : "Your safe number does not change.");
+    } else {
+      box.innerHTML = "<b>Delete " + escapeHtml(g.name) + "?</b> " + (g.finished
+        ? "The shared goal will be removed. Your safe number does not change."
+        : "The shared goal will be removed. Your ₦" + naira(goalYourKobo(g)) +
+          " part becomes free again once you move it back in your bank app; everyone else's part stays theirs. " +
+          (yourPart > 0
+            ? "Your safe number goes from ₦" + naira(s.dailySafe) + " to ₦" + naira(safeAfter) + " a day."
+            : "Your safe number does not change."));
+    }
+    confirm.textContent = goalMoveConfirmLabel(g);
     confirm.disabled = false;
     return;
   }
+  const person = goalMovePerson(g);
+  const isYou = person.key === "you";
+  confirm.textContent = goalMoveConfirmLabel(g);
   const amount = parseFloat(document.getElementById("goalMoveAmount").value);
   const max = goalMoveMaxKobo(g);
   if (!amount || amount <= 0) {
-    box.innerHTML = goalMoveMode === "aside"
-      ? "How much do you want to keep for " + escapeHtml(g.name) + "? You have ₦" + naira(Math.max(0, s.spendable)) +
-        " free, and ₦" + naira(goalRemainingKobo(g)) + " to go on this goal."
-      : "How much do you want to take back? You have ₦" + naira(g.setAsideKobo) + " kept for " + escapeHtml(g.name) + ".";
+    if (goalMoveMode === "aside") {
+      box.innerHTML = isYou
+        ? "How much do you want to keep for " + escapeHtml(g.name) + "? You have ₦" + naira(Math.max(0, s.spendable)) +
+          " free, and ₦" + naira(goalRemainingKobo(g)) + " to go on this goal."
+        : "How much has " + escapeHtml(person.name) + " moved for " + escapeHtml(g.name) + "? There is ₦" +
+          naira(goalRemainingKobo(g)) + " to go on this goal. Their money will not touch your safe number.";
+    } else {
+      box.innerHTML = isYou
+        ? "How much do you want to take back? You have ₦" + naira(goalYourKobo(g)) + " kept for " + escapeHtml(g.name) + "."
+        : "How much has " + escapeHtml(person.name) + " taken back? They have ₦" + naira(person.contributedKobo) +
+          " in " + escapeHtml(g.name) + ". Your safe number will not change.";
+    }
     confirm.disabled = true;
     return;
   }
   const amountKobo = Math.round(amount * 100);
   if (amountKobo > max) {
-    box.innerHTML = '<span class="warn">That is more than you can ' + (goalMoveMode === "aside" ? "set aside" : "take back") +
-      ' right now.</span> The most is ₦' + naira(max) + (goalMoveMode === "aside" ? ' — that is what you have free to spend.' : '.');
+    let reason;
+    if (goalMoveMode === "aside" && isYou) reason = " — that is what you have free to spend.";
+    else if (goalMoveMode === "aside") reason = " — that is all this goal still needs.";
+    else if (isYou) reason = " — that is your part in this goal.";
+    else reason = " — that is " + escapeHtml(person.name) + "'s part in this goal.";
+    box.innerHTML = '<span class="warn">That is more than ' + (isYou ? "you" : escapeHtml(person.name)) +
+      ' can ' + (goalMoveMode === "aside" ? "set aside" : "take back") +
+      ' right now.</span> The most is ₦' + naira(max) + reason;
     confirm.disabled = true;
     return;
   }
   confirm.disabled = false;
-  const delta = goalMoveMode === "aside" ? -amountKobo : amountKobo;
-  const safeAfter = dailySafeForSpendable(s.spendable + delta, s);
-  const progressAfter = Math.round(Math.min(1, (g.setAsideKobo - delta) / g.targetKobo) * 100);
-  let html = "Your safe number goes from <b>₦" + naira(s.dailySafe) + "</b> to <b>₦" + naira(safeAfter) + " a day</b>. " +
-    escapeHtml(g.name) + " will be " + progressAfter + "% there.";
-  if (goalMoveMode === "aside") {
+  const potAfter = goalPotKobo(g) + (goalMoveMode === "aside" ? amountKobo : -amountKobo);
+  const progressAfter = Math.round(Math.min(1, Math.max(0, potAfter) / g.targetKobo) * 100);
+  let html;
+  if (isYou) {
+    const delta = goalMoveMode === "aside" ? -amountKobo : amountKobo;
+    const safeAfter = dailySafeForSpendable(s.spendable + delta, s);
+    html = "Your safe number goes from <b>₦" + naira(s.dailySafe) + "</b> to <b>₦" + naira(safeAfter) + " a day</b>. " +
+      escapeHtml(g.name) + " will be " + progressAfter + "% there.";
     const bankApp = banks.length ? "your " + banks[0].name + " app" : "your bank app";
-    html += "<br><br>Move this to your savings in " + escapeHtml(bankApp) + ". Padi spots the savings transfer and credits your " + escapeHtml(g.name.toLowerCase()) + " goal — and keeps it out of your safe number.";
-    if (safeAfter < FLOOR_PER_DAY) {
-      html += '<br><br><span class="warn">Careful:</span> that leaves under ₦3,000 a day for food and transport. Set aside less, or move the goal date.';
+    if (goalMoveMode === "aside") {
+      html += "<br><br>Move this to your savings in " + escapeHtml(bankApp) + ". Padi spots the savings transfer and credits your " + escapeHtml(g.name.toLowerCase()) + " goal — and keeps it out of your safe number.";
+      if (safeAfter < FLOOR_PER_DAY) {
+        html += '<br><br><span class="warn">Careful:</span> that leaves under ₦3,000 a day for food and transport. Set aside less, or move the goal date.';
+      }
+    } else {
+      html += "<br><br>Move this back from savings to your main balance in " + escapeHtml(bankApp) + ". Padi spots the transfer and your safe number goes back up.";
     }
   } else {
-    const bankApp = banks.length ? "your " + banks[0].name + " app" : "your bank app";
-    html += "<br><br>Move this back from savings to your main balance in " + escapeHtml(bankApp) + ". Padi spots the transfer and your safe number goes back up.";
+    html = "Your safe number stays <b>₦" + naira(s.dailySafe) + " a day</b> — " + escapeHtml(person.name) +
+      "'s money does not touch your maths. " + escapeHtml(g.name) + " will be " + progressAfter + "% there.";
+    html += goalMoveMode === "aside"
+      ? "<br><br>" + escapeHtml(person.name) + " moves this to savings in their own bank app. Padi spots the transfer and credits the shared goal."
+      : "<br><br>" + escapeHtml(person.name) + " moves this back from savings to their main balance in their own bank app. Padi spots the transfer.";
+  }
+  if (goalMoveMode === "back") {
     const plan = goalPlan(g);
     if (plan.spare > 0) {
       const months = amount / plan.spare;
@@ -2147,14 +2370,30 @@ function openGoalMove(mode) {
   document.getElementById("goalMoveTitle").textContent =
     mode === "aside" ? "Set aside" : mode === "back" ? "Take back" : mode === "finish" ? "Finish goal" : "Delete goal";
   document.getElementById("goalMoveLede").textContent =
-    mode === "aside" ? "Keep money for " + g.name + ". Move it to savings in your bank app — Padi spots the transfer."
-    : mode === "back" ? "Move some of the " + g.name + " savings back to your main balance in your bank app — Padi spots the transfer."
+    mode === "aside" ? (isSharedGoal(g)
+      ? "Keep money for " + g.name + " together. Each person moves money to savings in their own bank app — Padi spots the transfer."
+      : "Keep money for " + g.name + ". Move it to savings in your bank app — Padi spots the transfer.")
+    : mode === "back" ? (isSharedGoal(g)
+      ? "Move some of the " + g.name + " savings back. Each person uses their own bank app — Padi spots the transfer."
+      : "Move some of the " + g.name + " savings back to your main balance in your bank app — Padi spots the transfer.")
     : mode === "finish" ? "You reached " + g.name + ". Move the money back from savings in your bank app when you are ready to use it."
     : "Remove " + g.name + " from your goals.";
   document.getElementById("goalMoveAmountWrap").classList.toggle("hidden", mode === "finish" || mode === "delete");
+  const whoWrap = document.getElementById("goalMoveWhoWrap");
+  const who = document.getElementById("goalMoveWho");
+  const showWho = isSharedGoal(g) && (mode === "aside" || mode === "back");
+  whoWrap.classList.toggle("hidden", !showWho);
+  if (showWho) {
+    document.getElementById("goalMoveWhoLabel").textContent =
+      mode === "aside" ? "Who moved this?" : "Whose money is coming back?";
+    const people = goalContributors(g).filter(c => mode === "aside" || c.contributedKobo > 0);
+    who.innerHTML = people.map(c => '<option value="' + escapeHtml(c.key) + '">' + escapeHtml(c.name) + '</option>').join("");
+    who.value = people.some(c => c.key === "you") ? "you" : (people[0] ? people[0].key : "you");
+  } else {
+    who.innerHTML = '<option value="you">You</option>';
+    who.value = "you";
+  }
   document.getElementById("goalMoveAmount").value = "";
-  document.getElementById("goalMoveConfirm").textContent =
-    mode === "aside" ? "I've moved it" : mode === "back" ? "I've moved it back" : mode === "finish" ? "Finish goal" : "Delete goal";
   document.getElementById("goalMoveError").className = "error";
   renderGoalMovePreview();
   showGoalView("goalMoveView");
@@ -2175,8 +2414,16 @@ function confirmGoalMove() {
     const amount = parseFloat(document.getElementById("goalMoveAmount").value);
     const amountKobo = Math.round((amount || 0) * 100);
     if (!amountKobo || amountKobo > goalMoveMaxKobo(g)) { renderGoalMovePreview(); return; }
-    g.setAsideKobo += goalMoveMode === "aside" ? amountKobo : -amountKobo;
-    g.setAsideKobo = Math.max(0, g.setAsideKobo);
+    const person = goalMovePerson(g);
+    const delta = goalMoveMode === "aside" ? amountKobo : -amountKobo;
+    if (person.key === "you") {
+      g.yourContributionKobo = Math.max(0, goalYourKobo(g) + delta);
+    } else {
+      const member = goalMembers(g).find(m => m.id === person.key);
+      if (!member) { renderGoalMovePreview(); return; }
+      member.contributedKobo = Math.max(0, member.contributedKobo + delta);
+    }
+    syncGoalPot(g);
   }
   saveGoals();
   render();
@@ -3105,13 +3352,26 @@ function findGoalInText(tt) {
   const words = tt.split(" ").filter(w => w.length > 2);
   return list.find(g => g.name.toLowerCase().split(" ").some(w => w.length > 2 && words.includes(w))) || null;
 }
+function goalContributionsText(g) {
+  return goalContributors(g).map(c => escapeHtml(c.name) + " ₦" + naira(c.contributedKobo)).join(", ");
+}
 function goalChatAnswer(g, s) {
   const plan = goalPlan(g);
+  if (isSharedGoal(g)) {
+    if (plan.status === "reached") {
+      return "Your shared <b>" + escapeHtml(g.name) + "</b> goal is reached — ₦" + naira(goalPotKobo(g)) +
+        " of ₦" + naira(g.targetKobo) + " in the pot (" + goalContributionsText(g) +
+        "). Finish it in Goals when you are ready to use the money.";
+    }
+    return "Your shared <b>" + escapeHtml(g.name) + "</b> goal: ₦" + naira(goalPotKobo(g)) + " of ₦" +
+      naira(g.targetKobo) + " in the pot, ₦" + naira(plan.remaining) + " to go by " + goalDateLabel(g) +
+      ". Contributions so far: " + goalContributionsText(g) + ". " + escapeHtml(goalPlanText(g));
+  }
   if (plan.status === "reached") {
-    return "Your <b>" + escapeHtml(g.name) + "</b> goal is reached — ₦" + naira(g.setAsideKobo) +
+    return "Your <b>" + escapeHtml(g.name) + "</b> goal is reached — ₦" + naira(goalPotKobo(g)) +
       " of ₦" + naira(g.targetKobo) + " kept. Finish it in Goals when you are ready to use the money.";
   }
-  return "Your <b>" + escapeHtml(g.name) + "</b> goal: ₦" + naira(g.setAsideKobo) + " of ₦" + naira(g.targetKobo) +
+  return "Your <b>" + escapeHtml(g.name) + "</b> goal: ₦" + naira(goalPotKobo(g)) + " of ₦" + naira(g.targetKobo) +
     " kept, ₦" + naira(plan.remaining) + " to go by " + goalDateLabel(g) + ". " + escapeHtml(goalPlanText(g));
 }
 function goalReply(tt, t, s, amount) {
@@ -3130,9 +3390,11 @@ function goalReply(tt, t, s, amount) {
   if (asksList && !g) {
     return "You are saving for: " + list.map(x => {
       const plan = goalPlan(x);
-      return "<b>" + escapeHtml(x.name) + "</b> (₦" + naira(x.setAsideKobo) + " of ₦" + naira(x.targetKobo) +
-        ", by " + goalDateLabel(x) + ", " + goalStatusLabel(plan).toLowerCase() + ")";
-    }).join("; ") + ". Altogether ₦" + naira(s.goalsTotal) + " is kept for goals.";
+      return "<b>" + escapeHtml(x.name) + "</b> (₦" + naira(goalPotKobo(x)) + " of ₦" + naira(x.targetKobo) +
+        (isSharedGoal(x) ? ", " + escapeHtml(goalSharedWithLabel(x)) + " — " + goalContributionsText(x) : "") +
+        ", by " + goalDateLabel(x) + ", " + goalStatusLabel(plan, x).toLowerCase() + ")";
+    }).join("; ") + ". Altogether ₦" + naira(s.goalsTotal) +
+      (list.some(isSharedGoal) ? " of your money is kept for goals." : " is kept for goals.");
   }
   if (!g) {
     return "Which goal do you mean? You are saving for: " + list.map(x => escapeHtml(x.name)).join(", ") + ".";
@@ -3150,7 +3412,8 @@ function goalReply(tt, t, s, amount) {
     }
     const safeAfter = dailySafeForSpendable(s.spendable - amountKobo, s);
     let answer = "<b>Yes.</b> Putting ₦" + fmt(amount) + " towards " + escapeHtml(g.name) +
-      " leaves your safe number at ₦" + naira(safeAfter) + " a day, down from ₦" + naira(s.dailySafe) + ".";
+      " leaves your safe number at ₦" + naira(safeAfter) + " a day, down from ₦" + naira(s.dailySafe) + "." +
+      (isSharedGoal(g) ? " The shared pot would be ₦" + naira(goalPotKobo(g) + amountKobo) + "." : "");
     if (safeAfter < FLOOR_PER_DAY) {
       answer += " Careful though — that is under ₦3,000 a day for food and transport, so it would feel tight.";
     }
@@ -3927,6 +4190,22 @@ document.querySelectorAll("#goalQuickPicks .chip").forEach(chip => {
   document.getElementById(id).addEventListener("input", renderGoalFormPreview);
   document.getElementById(id).addEventListener("change", renderGoalFormPreview);
 });
+document.getElementById("goalShareToggle").addEventListener("change", syncGoalShareForm);
+document.getElementById("goalAddMember").addEventListener("click", () => {
+  document.getElementById("goalMembers").insertAdjacentHTML("beforeend", goalMemberRowHtml(null));
+  const inputs = document.querySelectorAll(".goal-member-name");
+  if (inputs.length) inputs[inputs.length - 1].focus();
+  renderGoalFormPreview();
+});
+document.getElementById("goalMembers").addEventListener("input", renderGoalFormPreview);
+document.getElementById("goalMembers").addEventListener("click", e => {
+  const btn = e.target.closest("[data-remove-member]");
+  if (!btn || btn.disabled) return;
+  const row = btn.closest(".goal-member-row");
+  if (row) row.remove();
+  if (!document.querySelector(".goal-member-name")) renderGoalMemberRows([]);
+  renderGoalFormPreview();
+});
 document.getElementById("goalSaveBtn").addEventListener("click", saveGoalForm);
 function goalFormBack() {
   if (editingGoalId && goalById(editingGoalId)) renderGoalDetail();
@@ -3935,6 +4214,7 @@ function goalFormBack() {
 document.getElementById("goalFormBack").addEventListener("click", goalFormBack);
 document.getElementById("goalFormCancel").addEventListener("click", goalFormBack);
 document.getElementById("goalMoveAmount").addEventListener("input", renderGoalMovePreview);
+document.getElementById("goalMoveWho").addEventListener("change", renderGoalMovePreview);
 document.querySelectorAll("#goalMoveQuick .chip").forEach(chip => {
   chip.addEventListener("click", () => {
     document.getElementById("goalMoveAmount").value = chip.dataset.amount;
