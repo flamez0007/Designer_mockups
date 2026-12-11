@@ -3588,12 +3588,13 @@ function padiReply(text) {
   if (hasAny(t, [" ami ", " ame ", " ams ", " average monthly ", " monthly average ", " average income ",
       " average expenses ", " average spending ", " spending target ", " monthly target ", " my target ",
       " salary ", " how much do i earn ", " how much do i make ", " my pay ", " my plan ", " saving margin "])) {
-    return "On average <b>₦" + fmt(s.avgMonthlyIn) + "</b> comes in each month (your AMI) and about ₦" +
-      fmt(s.avgMonthlyOut) + " goes out (your AME). Your spend target is <b>₦" + fmt(s.amsKobo / 100) +
-      "</b> a month" + (s.breakEven
-        ? " — just below your income, because breaking even comes first."
-        : " — that saves " + plan.marginPct + "% of what comes in.") +
-      " This month ₦" + fmt(s.remainingAMS / 100) + " of target is left, so your pace is ₦" +
+    return "Your average income is about <b>₦" + fmt(s.avgMonthlyIn) + "</b> a month, and your " +
+      "average spending is about ₦" + fmt(s.avgMonthlyOut) + ". " + (s.breakEven
+        ? "With your break-even-first plan, your monthly spend target is just below your income at <b>₦" +
+          fmt(s.amsKobo / 100) + "</b>."
+        : "With your Save " + plan.marginPct + "% plan, your monthly spend target is <b>₦" +
+          fmt(s.amsKobo / 100) + "</b>.") +
+      " You have ₦" + fmt(s.remainingAMS / 100) + " of that left, so your pace is ₦" +
       naira(s.dailySafe) + " a day.";
   }
 
