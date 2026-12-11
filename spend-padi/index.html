@@ -22,7 +22,7 @@
     text-transform: uppercase; color: #5AA9FF;
   }
   label { display: block; font-size: 13px; font-weight: 700; color: #8EA6CC; margin: 16px 0 5px; }
-  input[type="text"], input[type="email"], input[type="password"], input[type="number"], select {
+  input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], select {
     width: 100%; padding: 13px 14px; font-size: 16px; border: 1.5px solid #1D3A66;
     border-radius: 12px; background: #0B1C38; color: #F2F7FF; outline: none;
   }
@@ -233,7 +233,7 @@
   }
   .hero-top { display: flex; align-items: center; justify-content: space-between; }
   .hero .date {
-    font-size: 12px; font-weight: 700; letter-spacing: .14em;
+    font-size: 12px; font-weight: 700; letter-spacing: .08em;
     text-transform: uppercase; color: #A9C6F5;
   }
   .eye-btn {
@@ -248,6 +248,7 @@
   .hero .balance-label { font-size: 14px; color: #C4D8F8; margin-top: 2px; }
   .hero .rule { height: 1px; background: rgba(255,255,255,.14); margin: 20px 0; }
   .hero .safe-label {
+    white-space: nowrap;
     font-size: 12px; font-weight: 700; letter-spacing: .14em;
     text-transform: uppercase; color: #A9C6F5;
   }
@@ -276,6 +277,34 @@
   }
   .glass .safe-num { font-size: 26px; }
   .glass .meta { margin-top: 6px; }
+  .safe-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .lens-chips { display: flex; gap: 4px; background: rgba(6,20,43,.35); border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 3px; }
+  .lens-chip { border: none; background: transparent; color: #C4D8F8; border-radius: 999px; padding: 5px 8px; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+  .lens-chip.on { background: #2E8BFF; color: #fff; }
+  .goals-strip { width: 100%; text-align: left; margin-top: 14px; padding: 13px 16px; border-radius: 16px; border: 1px solid #1D3A66; background: #10233F; color: #F2F7FF; cursor: pointer; }
+  .goals-strip:active { background: #16305A; }
+  .goals-strip-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .goals-strip b { font-size: 15px; }
+  .goals-strip .strip-amt { font-size: 13px; color: #A9C6F5; white-space: nowrap; }
+  .goals-strip small { display: block; margin-top: 3px; color: #8EA6CC; font-size: 13px; line-height: 1.4; }
+  .goal-progress { height: 8px; border-radius: 999px; background: #1D3A66; overflow: hidden; margin-top: 10px; }
+  .goal-progress span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2ED3A6, #2E8BFF); }
+  .goal-card { width: 100%; text-align: left; color: #F2F7FF; cursor: pointer; }
+  .goal-card:active { background: #16305A; }
+  .goal-card-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .goal-card h3 { font-size: 17px; margin: 0; }
+  .goal-status { font-size: 12px; font-weight: 800; color: #2ED3A6; white-space: nowrap; }
+  .goal-status.behind { color: #FFB86B; }
+  .goal-meta { color: #8EA6CC; font-size: 13px; margin-top: 4px; line-height: 1.45; }
+  .goal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .goal-actions .btn { margin-top: 0; }
+  .goal-danger { color: #FF8A80 !important; }
+  .goal-preview { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: #0B1C38; border: 1px solid #1D3A66; font-size: 15px; line-height: 1.55; }
+  .goal-preview .warn { color: #FFB86B; font-weight: 700; }
+  .goal-preview .good { color: #2ED3A6; font-weight: 700; }
+  .goal-quick { margin-top: 10px; }
+  input[type="date"] { color-scheme: dark; }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.75); }
   .earn-line { margin-top: 14px; font-size: 14px; color: #8EA6CC; text-align: center; }
   .earn-line button {
     background: none; border: none; color: #5AA9FF; font-size: 14px; font-weight: 700;
@@ -518,7 +547,14 @@
         <button class="bank-drop-btn" id="bankDropBtn" type="button">All banks ⌄</button>
         <div id="bankDrop" class="bank-drop hidden"></div>
         <div class="glass">
-          <p class="safe-label">Safe to spend</p>
+          <div class="safe-head">
+            <p class="safe-label">Safe to spend</p>
+            <div class="lens-chips" id="safeLensChips" aria-label="Safe spending period">
+              <button type="button" class="lens-chip" data-lens="day">Day</button>
+              <button type="button" class="lens-chip" data-lens="week">Week</button>
+              <button type="button" class="lens-chip" data-lens="month">Month</button>
+            </div>
+          </div>
           <p class="safe-num" id="answerLine"></p>
           <p class="meta" id="heroMeta"></p>
         </div>
@@ -543,6 +579,8 @@
           <span>Add bank</span>
         </button>
       </div>
+
+      <button class="goals-strip hidden" id="goalsStrip" type="button"></button>
 
       <section id="chartSection" style="margin-top:20px">
         <div class="card chart-card">
@@ -671,6 +709,14 @@
       </section>
 
 
+      <section id="goalsMoreSection" style="margin-top:28px">
+        <div class="sec-head">
+          <h2>Goals</h2>
+          <button class="linkbtn" id="goalsMoreBtn" type="button" style="text-decoration:none">See goals</button>
+        </div>
+        <div class="card" id="goalsMoreSummary"></div>
+      </section>
+
       <div id="analysisWrap">
         <button class="btn ghost" id="analyseBtn" type="button" style="margin-top:20px">Analyse my spending</button>
         <div id="analysisCard" class="card hidden" style="margin-top:14px"></div>
@@ -739,6 +785,82 @@
       </section>
     </div>
 
+
+    <!-- GOALS PAGE -->
+    <div id="paneGoals" class="hidden">
+      <section style="margin-top:18px">
+        <div id="goalListView">
+          <button class="back-btn" id="goalsBack" type="button">← Back</button>
+          <div class="sec-head">
+            <h2 class="history-title">Goals</h2>
+            <button class="linkbtn" id="goalNewBtn" type="button" style="text-decoration:none">New goal</button>
+          </div>
+          <p class="lede" style="margin-top:6px">Money you are keeping for something. Padi keeps count — it stays in your bank.</p>
+          <div class="card" id="goalsSummary"></div>
+          <div id="goalsList" style="display:flex;flex-direction:column;gap:12px;margin-top:14px"></div>
+          <div id="goalsDoneWrap" class="hidden">
+            <p class="an-h">Finished</p>
+            <div id="goalsDoneList" style="display:flex;flex-direction:column;gap:12px"></div>
+          </div>
+        </div>
+
+        <div id="goalDetailView" class="hidden">
+          <button class="back-btn" id="goalDetailBack" type="button">← Goals</button>
+          <div id="goalDetailContent"></div>
+        </div>
+
+        <div id="goalFormView" class="hidden">
+          <button class="back-btn" id="goalFormBack" type="button">← Back</button>
+          <h2 class="history-title" id="goalFormTitle">New goal</h2>
+          <p class="lede" style="margin-top:6px">Name it, say how much you need, and when you need it by.</p>
+          <div class="card">
+            <label>What are you saving for?</label>
+            <div class="chips" id="goalQuickPicks">
+              <button type="button" class="chip small" data-goal-name="House rent">House rent</button>
+              <button type="button" class="chip small" data-goal-name="School fees">School fees</button>
+              <button type="button" class="chip small" data-goal-name="Car">Car</button>
+              <button type="button" class="chip small" data-goal-name="Building project">Building project</button>
+              <button type="button" class="chip small" data-goal-name="Loan repayment">Loan repayment</button>
+              <button type="button" class="chip small" data-goal-name="Birthday party">Birthday party</button>
+            </div>
+            <label for="goalName">Goal name</label>
+            <input type="text" id="goalName" placeholder="e.g. House rent" maxlength="50" autocomplete="off">
+            <label for="goalTarget">Target amount (₦)</label>
+            <input type="number" id="goalTarget" placeholder="600000" min="0" step="1000">
+            <label for="goalDate">Date you need it by</label>
+            <input type="date" id="goalDate">
+            <div class="goal-preview" id="goalFormPreview"></div>
+            <p class="error" id="goalFormError"></p>
+            <button class="btn" id="goalSaveBtn" type="button">Save goal</button>
+            <button class="btn ghost" id="goalFormCancel" type="button" style="margin-top:10px">Cancel</button>
+          </div>
+        </div>
+
+        <div id="goalMoveView" class="hidden">
+          <button class="back-btn" id="goalMoveBack" type="button">← Back</button>
+          <h2 class="history-title" id="goalMoveTitle">Set aside</h2>
+          <p class="lede" id="goalMoveLede" style="margin-top:6px"></p>
+          <div class="card">
+            <div id="goalMoveAmountWrap">
+              <label for="goalMoveAmount">Amount (₦)</label>
+              <input type="number" id="goalMoveAmount" placeholder="30000" min="0" step="1000">
+              <div class="chips goal-quick" id="goalMoveQuick">
+                <button type="button" class="chip small" data-amount="5000">₦5,000</button>
+                <button type="button" class="chip small" data-amount="10000">₦10,000</button>
+                <button type="button" class="chip small" data-amount="20000">₦20,000</button>
+                <button type="button" class="chip small" data-amount="30000">₦30,000</button>
+                <button type="button" class="chip small" data-amount="50000">₦50,000</button>
+              </div>
+            </div>
+            <div class="goal-preview" id="goalMovePreview"></div>
+            <p class="error" id="goalMoveError"></p>
+            <button class="btn" id="goalMoveConfirm" type="button">Confirm</button>
+            <button class="btn ghost" id="goalMoveCancel" type="button" style="margin-top:10px">Cancel</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
   </div>
 
   <!-- Slide-in menu -->
@@ -767,6 +889,10 @@
         <button class="drawer-row" type="button" data-menu-panel="settings">
           <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
           <span class="grow"><b>Settings</b><small>Balance privacy and opening views</small></span><span class="chev">›</span>
+        </button>
+        <button class="drawer-row" type="button" data-menu-action="goals">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg></span>
+          <span class="grow"><b>Goals</b><small>Rent, school fees, a car — money you are keeping</small></span><span class="chev">›</span>
         </button>
         <button class="drawer-row" type="button" data-menu-action="history">
           <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none"/></svg></span>
@@ -889,6 +1015,11 @@ let historyPeriod = ["daily", "weekly", "monthly", "yearly"].includes(LS.get("hi
 let historyBankSelection = null; // null means all banks
 let historyBankPanelOpen = false;
 let historyReturnTab = "today";
+let safeLens = ["day", "week", "month"].includes(LS.get("safeLens", "day")) ? LS.get("safeLens", "day") : "day";
+let goalsReturnTab = "today";
+let selectedGoalId = null;
+let editingGoalId = null;
+let goalMoveMode = "aside"; // aside | back | finish | delete
 let menuOpen = false;
 let menuPanel = "home";
 let incomeChoice = "salary";
@@ -1126,6 +1257,95 @@ let transactions = LS.get("txns", null);
 if (!transactions || !transactions.length) { transactions = seedForIncome(income); LS.set("txns", transactions); }
 let chat = LS.get("chat", []);
 
+
+// ---- Goals: money kept for something ----
+// A goal is an earmark, not a transfer: Padi keeps count and the money stays
+// in the bank. Money set aside leaves the spendable balance, so the safe
+// number never tells the user to spend rent money.
+function sanitizeGoals(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(g => g && typeof g === "object").map((g, i) => ({
+    id: String(g.id || ("goal-" + i + "-" + Date.now())),
+    name: String(g.name || "Goal").slice(0, 50),
+    targetKobo: Math.max(0, Math.round(Number(g.targetKobo) || 0)),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(g.date || "") ? g.date : isoDate(today),
+    setAsideKobo: Math.max(0, Math.round(Number(g.setAsideKobo) || 0)),
+    finished: g.finished === true,
+    createdAt: Number(g.createdAt) || Date.now()
+  })).filter(g => g.targetKobo > 0);
+}
+let goals = sanitizeGoals(LS.get("goals", []));
+function saveGoals() { LS.set("goals", goals); }
+function activeGoals() { return goals.filter(g => !g.finished); }
+function goalsTotalKobo() {
+  return activeGoals().reduce((a, g) => a + Math.max(0, g.setAsideKobo || 0), 0);
+}
+function goalById(id) { return goals.find(g => g.id === id) || null; }
+function goalRemainingKobo(g) { return Math.max(0, g.targetKobo - g.setAsideKobo); }
+function goalDateLabel(g) {
+  const d = new Date(g.date + "T00:00:00");
+  return isNaN(d.getTime()) ? g.date : d.getDate() + " " + monthNames[d.getMonth()] + " " + d.getFullYear();
+}
+function goalPlan(g, extraSetAsideKobo) {
+  const setAside = g.setAsideKobo + (extraSetAsideKobo || 0);
+  const remaining = Math.max(0, g.targetKobo - setAside);
+  const targetDate = new Date(g.date + "T00:00:00");
+  const daysLeft = isNaN(targetDate.getTime()) ? 0 : daysBetween(today, targetDate);
+  const overdue = !isNaN(targetDate.getTime()) && targetDate < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const perDay = remaining / Math.max(1, daysLeft) / 100;
+  const perWeek = remaining * 7 / Math.max(1, daysLeft) / 100;
+  // Calendar months, so 600,000 over exactly 6 months reads 100,000 a month.
+  let monthsLeft = isNaN(targetDate.getTime()) ? 0 :
+    (targetDate.getFullYear() - today.getFullYear()) * 12 +
+    (targetDate.getMonth() - today.getMonth()) +
+    (targetDate.getDate() - today.getDate()) / 30.44;
+  if (!(monthsLeft > 0)) monthsLeft = Math.max(1, daysLeft) / 30.44;
+  const perMonth = remaining / monthsLeft / 100;
+  const est = monthlyEstimates();
+  const spare = est.avgMonthlyIn - est.avgMonthlyOut;
+  let status = "behind";
+  if (remaining <= 0) status = "reached";
+  else if (overdue) status = "overdue";
+  else if (spare > 0 && perMonth <= spare) status = "on track";
+  else if (spare > 0 && perMonth <= spare * 1.5) status = "tight";
+  return { remaining, daysLeft, overdue, perDay, perWeek, perMonth, spare, status,
+    progress: g.targetKobo > 0 ? Math.min(1, setAside / g.targetKobo) : 0 };
+}
+function goalStatusLabel(plan) {
+  return plan.status === "reached" ? "Reached"
+    : plan.status === "overdue" ? "Date passed"
+    : plan.status === "on track" ? "On track"
+    : plan.status === "tight" ? "Tight" : "Behind";
+}
+function spareReachText(remainingKobo, spareMonthly) {
+  if (remainingKobo <= 0) return "";
+  if (!(spareMonthly > 0)) return "Padi cannot see spare money each month yet, so there is no honest date to promise.";
+  const months = remainingKobo / 100 / spareMonthly;
+  if (months < 1) return "At that spare, you could finish it within a month.";
+  if (months < 12) return "At that spare, it takes about " + Math.max(1, Math.round(months)) + (Math.round(months) === 1 ? " month" : " months") + ".";
+  const years = Math.floor(months / 12);
+  const rest = Math.round(months - years * 12);
+  return "At that spare, it takes about " + years + (years === 1 ? " year" : " years") +
+    (rest ? " " + rest + (rest === 1 ? " month" : " months") : "") + ".";
+}
+function dailySafeForSpendable(spendableKobo, s) {
+  let safe;
+  if (s.mode === "average") safe = Math.min(s.avgDailyIn, spendableKobo / Math.max(1, s.daysLeftInMonth));
+  else if (s.mode === "irregular") safe = (spendableKobo + s.expectedWeekIn) / 7;
+  else safe = spendableKobo / Math.max(1, s.daysLeft);
+  return Math.max(0, safe);
+}
+function safeLensAmountKobo(s, lens) {
+  const use = lens || safeLens;
+  if (use === "week") return Math.max(0, s.dailySafe * 7);
+  if (use === "month") return Math.max(0, Math.min(s.dailySafe * 30, s.spendable));
+  return Math.max(0, s.dailySafe);
+}
+function nearestGoal() {
+  const list = activeGoals().slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt);
+  return list[0] || null;
+}
+
 function cycleStart() {
   const salaries = transactions.filter(t => t.type === "credit" && t.category === "salary");
   if (!salaries.length) return new Date(2026, 10, 25);
@@ -1144,11 +1364,13 @@ function cycleStart() {
 function compute() {
   let balance = 0;
   transactions.forEach(t => { balance += (t.type === "credit" ? t.amount : -t.amount); });
+  const keptForGoals = goalsTotalKobo();
+  const spendable = balance - keptForGoals;
   if (income.mode === "average") {
     const est = monthlyEstimates();
     const avgDailyIn = est.avgMonthlyIn / 30 * 100; // kobo
     const daysLeftInMonth = Math.max(1, new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1);
-    const guardrail = balance / daysLeftInMonth;
+    const guardrail = spendable / daysLeftInMonth;
     const start = cycleStart();
     const spentDays = Math.max(1, daysBetween(start, today) + 1);
     let spent = 0, nonRent = 0;
@@ -1159,8 +1381,8 @@ function compute() {
       spent += t.amount; if (t.category !== "rent") nonRent += t.amount;
     });
     return {
-      mode: "average", balance, spent, spentDays,
-      dailySafe: Math.min(avgDailyIn, guardrail),
+      mode: "average", balance, spendable, goalsTotal: keptForGoals, spent, spentDays,
+      dailySafe: Math.max(0, Math.min(avgDailyIn, guardrail)),
       dailyActual: nonRent / spentDays,
       horizonDays: daysLeftInMonth, inflow: est.totalInKobo, avgDailyIn, expectedWeekIn: 0, winStart: start,
       avgMonthlyIn: est.avgMonthlyIn, avgMonthlyOut: est.avgMonthlyOut, daysCovered: est.daysCovered,
@@ -1183,8 +1405,8 @@ function compute() {
     const avgDailyIn = inflow / coveredDays;
     const expectedWeekIn = avgDailyIn * 7;
     return {
-      mode: "irregular", balance, spent, spentDays: coveredDays,
-      dailySafe: (balance + expectedWeekIn) / 7,
+      mode: "irregular", balance, spendable, goalsTotal: keptForGoals, spent, spentDays: coveredDays,
+      dailySafe: Math.max(0, (spendable + expectedWeekIn) / 7),
       dailyActual: nonRent / coveredDays,
       horizonDays: 7, inflow, avgDailyIn, expectedWeekIn, winStart
     };
@@ -1201,8 +1423,8 @@ function compute() {
     spent += t.amount; if (t.category !== "rent") nonRent += t.amount;
   });
   return {
-    mode: "salary", balance, spent, daysLeft, payday, spentDays,
-    dailySafe: balance / daysLeft,
+    mode: "salary", balance, spendable, goalsTotal: keptForGoals, spent, daysLeft, payday, spentDays,
+    dailySafe: Math.max(0, spendable / daysLeft),
     dailyActual: nonRent / spentDays,
     horizonDays: daysLeft, inflow: 0, avgDailyIn: 0, expectedWeekIn: 0, winStart: start
   };
@@ -1301,6 +1523,7 @@ function showApp(tab) {
 }
 function switchTab(tab) {
   document.getElementById("paneHistory").classList.add("hidden");
+  document.getElementById("paneGoals").classList.add("hidden");
   ["today", "chat", "more"].forEach(t => {
     const cap = t.charAt(0).toUpperCase() + t.slice(1);
     document.getElementById("pane" + cap).classList.toggle("hidden", tab !== t);
@@ -1395,11 +1618,15 @@ function renderMenu() {
     .map(([value, label]) => '<option value="' + value + '"' + (chartPeriod === value ? " selected" : "") + '>' + label + '</option>').join("");
   const historyOptions = [["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"], ["yearly", "Yearly"]]
     .map(([value, label]) => '<option value="' + value + '"' + (historyPeriod === value ? " selected" : "") + '>' + label + '</option>').join("");
+  const lensOptions = [["day", "Day"], ["week", "Week"], ["month", "Month"]]
+    .map(([value, label]) => '<option value="' + value + '"' + (safeLens === value ? " selected" : "") + '>' + label + '</option>').join("");
   document.getElementById("settingsPanelContent").innerHTML =
     '<div class="setting-row"><div><b>Hide balance</b><small>Keep balance amounts dotted until you show them.</small></div>' +
       '<label class="switch" aria-label="Hide balance"><input type="checkbox" id="settingHideBalance"' + (balanceHidden ? " checked" : "") + '><span class="track"></span></label></div>' +
     '<label for="settingChartPeriod">Money chart opens on</label>' +
     '<select id="settingChartPeriod">' + chartOptions + '</select>' +
+    '<label for="settingSafeLens">Safe to spend opens on</label>' +
+    '<select id="settingSafeLens">' + lensOptions + '</select>' +
     '<label for="settingHistoryPeriod">Transaction history opens on</label>' +
     '<select id="settingHistoryPeriod">' + historyOptions + '</select>';
 }
@@ -1549,7 +1776,7 @@ function openHistory() {
     historyReturnTab = !document.getElementById("paneChat").classList.contains("hidden") ? "chat"
       : !document.getElementById("paneMore").classList.contains("hidden") ? "more" : "today";
   }
-  ["paneToday", "paneChat", "paneMore"].forEach(id =>
+  ["paneToday", "paneChat", "paneMore", "paneGoals"].forEach(id =>
     document.getElementById(id).classList.add("hidden"));
   document.getElementById("paneHistory").classList.remove("hidden");
   ["today", "chat", "more"].forEach(t => {
@@ -1573,6 +1800,302 @@ function renderFormBanks() {
   select.disabled = !banks.length;
 }
 
+
+// ---- Goals page ----
+function goalMoney(kobo) { return balanceHidden ? "••••••" : "₦" + naira(kobo); }
+function goalCardHtml(g) {
+  const plan = goalPlan(g);
+  const pct = Math.round(plan.progress * 100);
+  return '<button class="card goal-card" type="button" data-goal-id="' + escapeHtml(g.id) + '">' +
+    '<div class="goal-card-head"><h3>' + escapeHtml(g.name) + '</h3>' +
+    '<span class="goal-status' + (plan.status === "behind" || plan.status === "overdue" ? " behind" : "") + '">' +
+    (g.finished ? "Finished" : goalStatusLabel(plan)) + '</span></div>' +
+    '<p class="goal-meta">' + goalMoney(g.setAsideKobo) + ' of ' + goalMoney(g.targetKobo) +
+    ' · by ' + goalDateLabel(g) + (g.finished ? "" : ' · ' + goalMoney(plan.remaining) + ' to go') + '</p>' +
+    '<div class="goal-progress" aria-hidden="true"><span style="width:' + pct + '%"></span></div></button>';
+}
+function renderGoalsStrip() {
+  const strip = document.getElementById("goalsStrip");
+  const g = nearestGoal();
+  strip.classList.remove("hidden");
+  if (!g) {
+    strip.innerHTML = '<div class="goals-strip-top"><b>Saving for something?</b><span class="strip-amt">Add a goal ›</span></div>' +
+      '<small>Rent, school fees, a car — Padi keeps that money out of your safe number.</small>';
+    return;
+  }
+  const plan = goalPlan(g);
+  strip.innerHTML = '<div class="goals-strip-top"><b>' + escapeHtml(g.name) + '</b>' +
+    '<span class="strip-amt">' + goalMoney(g.setAsideKobo) + ' of ' + goalMoney(g.targetKobo) + '</span></div>' +
+    '<small>' + goalStatusLabel(plan) + ' · by ' + goalDateLabel(g) + ' · see all goals ›</small>' +
+    '<div class="goal-progress" aria-hidden="true"><span style="width:' + Math.round(plan.progress * 100) + '%"></span></div>';
+}
+function renderGoalsMore() {
+  const wrap = document.getElementById("goalsMoreSummary");
+  const list = activeGoals();
+  const s = compute();
+  if (!list.length) {
+    wrap.innerHTML = '<p class="lede" style="margin:0">No goals yet. Saving for rent, school fees or a car? Add one and Padi keeps that money out of your safe number.</p>' +
+      '<button class="btn" type="button" data-goals-open style="margin-top:14px">Add a goal</button>';
+    return;
+  }
+  const g = nearestGoal();
+  const plan = goalPlan(g);
+  wrap.innerHTML = '<div class="an-row"><div><div class="an-what">' + escapeHtml(g.name) + '</div>' +
+    '<div class="an-sub">' + goalStatusLabel(plan) + ' · by ' + goalDateLabel(g) + '</div></div>' +
+    '<div class="an-amt">' + goalMoney(g.setAsideKobo) + ' / ' + goalMoney(g.targetKobo) + '</div></div>' +
+    '<p class="lede" style="margin:10px 0 0">' + goalMoney(s.goalsTotal) + ' kept for ' + list.length +
+    (list.length === 1 ? " goal" : " goals") + ' · ' + goalMoney(Math.max(0, s.spendable)) + ' free to spend.</p>';
+}
+function showGoalView(view) {
+  ["goalListView", "goalDetailView", "goalFormView", "goalMoveView"].forEach(id =>
+    document.getElementById(id).classList.toggle("hidden", id !== view));
+  window.scrollTo(0, 0);
+}
+function renderGoalsPage() {
+  const s = compute();
+  const list = activeGoals().slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const done = goals.filter(g => g.finished);
+  document.getElementById("goalsSummary").innerHTML = list.length
+    ? '<div class="an-row"><div><div class="an-what">Kept for goals</div><div class="an-sub">Still in your banks — Padi is keeping count</div></div>' +
+      '<div class="an-amt">' + goalMoney(s.goalsTotal) + '</div></div>' +
+      '<div class="an-row"><div><div class="an-what">Free to spend</div><div class="an-sub">What your safe number stands on</div></div>' +
+      '<div class="an-amt">' + goalMoney(Math.max(0, s.spendable)) + '</div></div>'
+    : '<p class="lede" style="margin:0">No goals yet. Add one for rent, school fees, a car — anything you are keeping money for. Padi keeps count; the money stays in your bank.</p>';
+  document.getElementById("goalsList").innerHTML = list.map(goalCardHtml).join("");
+  document.getElementById("goalsDoneWrap").classList.toggle("hidden", !done.length);
+  document.getElementById("goalsDoneList").innerHTML = done.map(goalCardHtml).join("");
+}
+function openGoals() {
+  if (document.getElementById("paneGoals").classList.contains("hidden")) {
+    goalsReturnTab = !document.getElementById("paneChat").classList.contains("hidden") ? "chat"
+      : !document.getElementById("paneMore").classList.contains("hidden") ? "more" : "today";
+  }
+  ["paneToday", "paneChat", "paneMore", "paneHistory"].forEach(id =>
+    document.getElementById(id).classList.add("hidden"));
+  document.getElementById("paneGoals").classList.remove("hidden");
+  ["today", "chat", "more"].forEach(t => {
+    const cap = t.charAt(0).toUpperCase() + t.slice(1);
+    document.getElementById("tab" + cap).classList.toggle("on", t === goalsReturnTab);
+  });
+  renderGoalsPage();
+  showGoalView("goalListView");
+}
+function closeGoals() { switchTab(goalsReturnTab); window.scrollTo(0, 0); }
+function goalPlanText(g) {
+  const plan = goalPlan(g);
+  if (g.finished) return "Finished. The money is free to spend again.";
+  if (plan.status === "reached") return "You have reached this goal. Finish it when you are ready to spend the money on it.";
+  const pace = "That is about ₦" + fmt(plan.perDay) + " a day, ₦" + fmt(plan.perWeek) + " a week, or ₦" + fmt(plan.perMonth) + " a month.";
+  if (plan.overdue) return pace + " The date has passed, so Padi cannot promise it by then — move the date or set aside what you can now.";
+  if (plan.status === "on track") {
+    return pace + " You have about ₦" + fmt(plan.spare) + " a month spare — this fits.";
+  }
+  if (plan.status === "tight") {
+    return pace + " You have about ₦" + fmt(plan.spare) + " a month spare, so it is tight. A later date would breathe easier.";
+  }
+  return pace + " You have about ₦" + fmt(Math.max(0, plan.spare)) + " a month spare. " +
+    spareReachText(plan.remaining, plan.spare) + " Move the date, lower the target, or free up more first.";
+}
+function renderGoalDetail() {
+  const g = goalById(selectedGoalId);
+  if (!g) { renderGoalsPage(); showGoalView("goalListView"); return; }
+  const plan = goalPlan(g);
+  const pct = Math.round(plan.progress * 100);
+  let html = '<h2 class="history-title">' + escapeHtml(g.name) + '</h2>' +
+    '<p class="lede" style="margin-top:6px">By ' + goalDateLabel(g) + ' · ' + (g.finished ? "Finished" : goalStatusLabel(plan)) + '</p>' +
+    '<div class="card"><div class="goal-card-head"><b style="font-size:20px">' + goalMoney(g.setAsideKobo) + '</b>' +
+    '<span class="goal-meta">of ' + goalMoney(g.targetKobo) + '</span></div>' +
+    '<div class="goal-progress" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' +
+    '<p class="goal-meta" style="margin-top:10px">' + pct + '% there' +
+    (g.finished ? "" : ' · ' + goalMoney(plan.remaining) + ' to go · ' + plan.daysLeft + (plan.daysLeft === 1 ? " day" : " days") + ' left') + '</p>' +
+    '<p style="margin-top:12px;font-size:15px;line-height:1.55">' + escapeHtml(goalPlanText(g)) + '</p></div>';
+  if (!g.finished) {
+    html += '<div class="goal-actions">' +
+      '<button class="btn" type="button" data-goal-action="aside">Set aside</button>' +
+      '<button class="btn ghost" type="button" data-goal-action="back"' + (g.setAsideKobo > 0 ? "" : " disabled") + '>Take back</button>' +
+      '<button class="btn ghost" type="button" data-goal-action="edit">Edit goal</button>' +
+      (plan.status === "reached"
+        ? '<button class="btn" type="button" data-goal-action="finish">Finish goal</button>'
+        : '<button class="btn ghost goal-danger" type="button" data-goal-action="delete">Delete goal</button>') +
+      '</div>';
+    if (plan.status === "reached") {
+      html += '<p style="margin-top:14px;text-align:right"><button type="button" class="linkbtn goal-danger" data-goal-action="delete" style="text-decoration:none">Delete goal</button></p>';
+    }
+  } else {
+    html += '<div class="goal-actions"><button class="btn ghost goal-danger" type="button" data-goal-action="delete">Delete goal</button></div>';
+  }
+  document.getElementById("goalDetailContent").innerHTML = html;
+  showGoalView("goalDetailView");
+}
+function openGoalDetail(id) { selectedGoalId = id; renderGoalDetail(); }
+function goalFormValues() {
+  return {
+    name: document.getElementById("goalName").value.trim(),
+    target: parseFloat(document.getElementById("goalTarget").value),
+    date: document.getElementById("goalDate").value
+  };
+}
+function renderGoalFormPreview() {
+  const v = goalFormValues();
+  const box = document.getElementById("goalFormPreview");
+  document.querySelectorAll("#goalQuickPicks .chip").forEach(c =>
+    c.classList.toggle("on", c.dataset.goalName === v.name));
+  if (!v.name || !v.target || v.target <= 0 || !v.date) {
+    box.innerHTML = "Fill in the name, target and date — Padi will show what it takes each day, week and month before you save.";
+    return;
+  }
+  const existing = editingGoalId ? goalById(editingGoalId) : null;
+  const draft = { name: v.name, targetKobo: Math.round(v.target * 100), date: v.date,
+    setAsideKobo: existing ? existing.setAsideKobo : 0, finished: false };
+  box.innerHTML = "<b>Padi's take:</b> " + escapeHtml(goalPlanText(draft));
+}
+function openGoalForm(id) {
+  editingGoalId = id || null;
+  const g = id ? goalById(id) : null;
+  document.getElementById("goalFormTitle").textContent = g ? "Edit goal" : "New goal";
+  document.getElementById("goalName").value = g ? g.name : "";
+  document.getElementById("goalTarget").value = g ? g.targetKobo / 100 : "";
+  const fallback = new Date(today.getFullYear(), today.getMonth() + 6, today.getDate());
+  document.getElementById("goalDate").value = g ? g.date : isoDate(fallback);
+  document.getElementById("goalFormError").className = "error";
+  renderGoalFormPreview();
+  showGoalView("goalFormView");
+}
+function saveGoalForm() {
+  const v = goalFormValues();
+  const err = document.getElementById("goalFormError");
+  const fail = msg => { err.textContent = msg; err.className = "error show"; };
+  if (!v.name) return fail("What are you saving for? Give the goal a name.");
+  if (!v.target || v.target <= 0) return fail("How much do you need in total?");
+  if (!v.date || isNaN(new Date(v.date + "T00:00:00").getTime())) return fail("When do you need it by? Pick a date.");
+  if (v.date < isoDate(today)) return fail("That date has passed. Pick a date from today onwards.");
+  err.className = "error";
+  if (editingGoalId) {
+    const g = goalById(editingGoalId);
+    if (!g) return;
+    g.name = v.name; g.targetKobo = Math.round(v.target * 100); g.date = v.date;
+    selectedGoalId = g.id;
+  } else {
+    const g = { id: "goal-" + Date.now() + "-" + Math.floor(Math.random() * 100000),
+      name: v.name, targetKobo: Math.round(v.target * 100), date: v.date,
+      setAsideKobo: 0, finished: false, createdAt: Date.now() };
+    goals.push(g);
+    selectedGoalId = g.id;
+  }
+  saveGoals();
+  render();
+  renderGoalDetail();
+}
+function goalMoveMaxKobo(g) {
+  const s = compute();
+  if (goalMoveMode === "aside") return Math.max(0, Math.min(goalRemainingKobo(g), s.spendable));
+  if (goalMoveMode === "back") return Math.max(0, g.setAsideKobo);
+  return 0;
+}
+function renderGoalMovePreview() {
+  const g = goalById(selectedGoalId);
+  const box = document.getElementById("goalMovePreview");
+  const confirm = document.getElementById("goalMoveConfirm");
+  if (!g) return;
+  const s = compute();
+  if (goalMoveMode === "finish" || goalMoveMode === "delete") {
+    const afterSpendable = s.spendable + (goalMoveMode === "finish" ? g.setAsideKobo : (g.finished ? 0 : g.setAsideKobo));
+    const safeAfter = dailySafeForSpendable(afterSpendable, s);
+    box.innerHTML = goalMoveMode === "finish"
+      ? "<b>Finish " + escapeHtml(g.name) + "?</b> The ₦" + naira(g.setAsideKobo) + " kept for it becomes free to spend again. " +
+        "Your safe number goes from ₦" + naira(s.dailySafe) + " to ₦" + naira(safeAfter) + " a day."
+      : "<b>Delete " + escapeHtml(g.name) + "?</b> " + (g.finished || !g.setAsideKobo
+        ? "The goal will be removed."
+        : "The ₦" + naira(g.setAsideKobo) + " kept for it becomes free to spend again. Your safe number goes from ₦" +
+          naira(s.dailySafe) + " to ₦" + naira(safeAfter) + " a day.");
+    confirm.disabled = false;
+    return;
+  }
+  const amount = parseFloat(document.getElementById("goalMoveAmount").value);
+  const max = goalMoveMaxKobo(g);
+  if (!amount || amount <= 0) {
+    box.innerHTML = goalMoveMode === "aside"
+      ? "How much do you want to keep for " + escapeHtml(g.name) + "? You have ₦" + naira(Math.max(0, s.spendable)) +
+        " free, and ₦" + naira(goalRemainingKobo(g)) + " to go on this goal."
+      : "How much do you want to take back? You have ₦" + naira(g.setAsideKobo) + " kept for " + escapeHtml(g.name) + ".";
+    confirm.disabled = true;
+    return;
+  }
+  const amountKobo = Math.round(amount * 100);
+  if (amountKobo > max) {
+    box.innerHTML = '<span class="warn">That is more than you can ' + (goalMoveMode === "aside" ? "set aside" : "take back") +
+      ' right now.</span> The most is ₦' + naira(max) + (goalMoveMode === "aside" ? ' — that is what you have free to spend.' : '.');
+    confirm.disabled = true;
+    return;
+  }
+  confirm.disabled = false;
+  const delta = goalMoveMode === "aside" ? -amountKobo : amountKobo;
+  const safeAfter = dailySafeForSpendable(s.spendable + delta, s);
+  const progressAfter = Math.round(Math.min(1, (g.setAsideKobo - delta) / g.targetKobo) * 100);
+  let html = "Your safe number goes from <b>₦" + naira(s.dailySafe) + "</b> to <b>₦" + naira(safeAfter) + " a day</b>. " +
+    escapeHtml(g.name) + " will be " + progressAfter + "% there.";
+  if (goalMoveMode === "aside") {
+    const bankWords = banks.length === 1 ? "your " + banks[0].name : banks.length > 1 ? "your " + banks[0].name : "your bank";
+    html += "<br><br>Padi will keep count of this as " + escapeHtml(g.name.toLowerCase()) + " money. It stays in " + escapeHtml(bankWords) + ".";
+    if (safeAfter < FLOOR_PER_DAY) {
+      html += '<br><br><span class="warn">Careful:</span> that leaves under ₦3,000 a day for food and transport. Set aside less, or move the goal date.';
+    }
+  } else {
+    const plan = goalPlan(g);
+    if (plan.spare > 0) {
+      const months = amount / plan.spare;
+      const delay = months < 1 ? "about " + Math.max(1, Math.round(months * 4.33)) + (Math.round(months * 4.33) === 1 ? " week" : " weeks")
+        : "about " + Math.round(months) + (Math.round(months) === 1 ? " month" : " months");
+      html += "<br><br>This puts your " + escapeHtml(g.name.toLowerCase()) + " goal behind by " + delay + " at your usual spare.";
+    } else {
+      html += "<br><br>This puts your " + escapeHtml(g.name.toLowerCase()) + " goal further behind.";
+    }
+  }
+  box.innerHTML = html;
+}
+function openGoalMove(mode) {
+  const g = goalById(selectedGoalId);
+  if (!g) return;
+  goalMoveMode = mode;
+  document.getElementById("goalMoveTitle").textContent =
+    mode === "aside" ? "Set aside" : mode === "back" ? "Take back" : mode === "finish" ? "Finish goal" : "Delete goal";
+  document.getElementById("goalMoveLede").textContent =
+    mode === "aside" ? "Keep money for " + g.name + ". It stays in your bank — Padi keeps count."
+    : mode === "back" ? "Free some of the money kept for " + g.name + "."
+    : mode === "finish" ? "You reached " + g.name + ". Release the money when you are ready to use it."
+    : "Remove " + g.name + " from your goals.";
+  document.getElementById("goalMoveAmountWrap").classList.toggle("hidden", mode === "finish" || mode === "delete");
+  document.getElementById("goalMoveAmount").value = "";
+  document.getElementById("goalMoveConfirm").textContent =
+    mode === "aside" ? "Set it aside" : mode === "back" ? "Take it back" : mode === "finish" ? "Finish goal" : "Delete goal";
+  document.getElementById("goalMoveError").className = "error";
+  renderGoalMovePreview();
+  showGoalView("goalMoveView");
+}
+function confirmGoalMove() {
+  const g = goalById(selectedGoalId);
+  if (!g) return;
+  if (goalMoveMode === "finish") {
+    g.finished = true;
+  } else if (goalMoveMode === "delete") {
+    goals = goals.filter(x => x.id !== g.id);
+    saveGoals();
+    render();
+    renderGoalsPage();
+    showGoalView("goalListView");
+    return;
+  } else {
+    const amount = parseFloat(document.getElementById("goalMoveAmount").value);
+    const amountKobo = Math.round((amount || 0) * 100);
+    if (!amountKobo || amountKobo > goalMoveMaxKobo(g)) { renderGoalMovePreview(); return; }
+    g.setAsideKobo += goalMoveMode === "aside" ? amountKobo : -amountKobo;
+    g.setAsideKobo = Math.max(0, g.setAsideKobo);
+  }
+  saveGoals();
+  render();
+  renderGoalDetail();
+}
+
 // ---- Today render ----
 function render() {
   const s = compute();
@@ -1589,7 +2112,7 @@ function render() {
   const hasBanks = banks.length > 0;
   document.getElementById("noBankCard").classList.toggle("hidden", hasBanks);
   document.getElementById("noBankCardMore").classList.toggle("hidden", hasBanks);
-  ["heroSection", "saveAlertCard", "actionsRow", "chartSection", "txnSection", "addSection", "analysisWrap", "trendWrap", "splitSection", "banksSection", "bankLine", "earnLine"].forEach(id => {
+  ["heroSection", "saveAlertCard", "actionsRow", "goalsStrip", "chartSection", "txnSection", "addSection", "goalsMoreSection", "analysisWrap", "trendWrap", "splitSection", "banksSection", "bankLine", "earnLine"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle("hidden", !hasBanks);
   });
@@ -1608,18 +2131,37 @@ function render() {
     (balanceHidden ? "••••••" : "₦" + naira(b.balanceKobo)) + '</b></div>'
   ).join("");
   renderMyBanks(s);
+  renderGoalsStrip();
+  renderGoalsMore();
+  if (!document.getElementById("paneGoals").classList.contains("hidden")) {
+    renderGoalsPage();
+    if (!document.getElementById("goalDetailView").classList.contains("hidden")) renderGoalDetail();
+  }
   renderChart();
   renderFormBanks();
   renderHistory();
 
+  document.querySelectorAll("#safeLensChips .lens-chip").forEach(c =>
+    c.classList.toggle("on", c.dataset.lens === safeLens));
   const meta = document.getElementById("heroMeta");
+  const lensWord = safeLens === "day" ? "a day" : safeLens === "week" ? "this week" : "this month";
+  let metaText;
   if (s.mode === "salary") {
-    meta.innerHTML = s.daysLeft + " days till payday · " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()];
+    const paydayLabel = s.payday.getDate() + " " + monthNames[s.payday.getMonth()];
+    if (safeLens === "day") metaText = "a day · " + s.daysLeft + " days till payday · " + paydayLabel;
+    else if (safeLens === "week") metaText = "this week · " + (safeLensAmountKobo(s, "week") <= Math.max(0, s.spendable) ? "payday stays fine" : "more than is free before payday") + " · " + paydayLabel;
+    else metaText = safeLensAmountKobo(s, "month") >= Math.max(0, s.spendable) && s.dailySafe * 30 > s.spendable
+      ? "till payday · " + paydayLabel + " · all your free money"
+      : "this month · payday stays fine · " + paydayLabel;
   } else if (s.mode === "average") {
-    meta.textContent = "About ₦" + naira(s.avgDailyIn) + " a day on average · from " + s.daysCovered + " days of history";
+    metaText = lensWord + " · planned from what you usually make · " + s.daysCovered + " days of history";
   } else {
-    meta.textContent = "About ₦" + naira(s.avgDailyIn) + " a day has been coming in lately";
+    metaText = lensWord + " · based on what has come in lately";
   }
+  if (s.goalsTotal > 0) {
+    metaText += " · " + (balanceHidden ? "••••••" : "₦" + naira(s.goalsTotal)) + " kept for goals";
+  }
+  meta.textContent = metaText;
 
   const earn = document.getElementById("earnLine");
   earn.innerHTML = "How I earn: " + (s.mode === "salary" ? "Monthly salary" : s.mode === "average" ? "Average income" : "Money as it comes in") +
@@ -1629,7 +2171,7 @@ function render() {
   const answerLine = document.getElementById("answerLine");
   const title = document.getElementById("verdictTitle");
   const text = document.getElementById("verdictText");
-  answerLine.textContent = balanceHidden ? "•••" : (s.balance <= 0 ? "₦0" : "₦" + naira(s.dailySafe));
+  answerLine.textContent = balanceHidden ? "•••" : (s.dailySafe <= 0 ? "₦0" : "₦" + naira(safeLensAmountKobo(s)));
   const v = verdictFor(s, balanceHidden);
   title.textContent = v.title;
   text.textContent = v.text;
@@ -1871,6 +2413,12 @@ function renderMyBanks(s) {
 // ---- The plain-words verdict, shared by the Today card and the chat ----
 function verdictFor(s, hideNums) {
   const N = v => hideNums ? "•••" : "₦" + naira(v);
+  if (s.spendable <= 0 && s.goalsTotal > 0) {
+    return {
+      title: "Your free money is used up.",
+      text: "You have " + N(s.goalsTotal) + " kept for goals, so there is nothing free to spend right now. Take some back from a goal, or wait for money to come in."
+    };
+  }
   if (s.balance <= 0) {
     if (s.mode !== "salary") {
       return {
@@ -1912,13 +2460,13 @@ function verdictFor(s, hideNums) {
     };
   }
   if (s.mode !== "salary") {
-    const daysOfMoney = s.balance / Math.max(1, s.dailyActual);
+    const daysOfMoney = Math.max(0, s.spendable) / Math.max(1, s.dailyActual);
     return {
       title: "Slow down — at this pace your money runs out in about " + Math.max(1, Math.round(daysOfMoney)) + " days.",
       text: "You spend about " + N(s.dailyActual) + " a day, and your safe number is " + N(s.dailySafe) + " a day."
     };
   }
-  const daysOfMoney = s.balance / Math.max(1, s.dailyActual);
+  const daysOfMoney = Math.max(0, s.spendable) / Math.max(1, s.dailyActual);
   const runOut = new Date(today.getTime() + daysOfMoney * 86400000);
   return {
     title: "Slow down — you will run out around " + runOut.getDate() + " " + monthNames[runOut.getMonth()] + ".",
@@ -1937,15 +2485,15 @@ function analyseSpend(amountNaira) {
   const amountKobo = Math.round(amountNaira * 100);
   const expectedIn = s.mode === "irregular" ? s.expectedWeekIn : 0;
   const mustKeep = FLOOR_PER_DAY * s.horizonDays;
-  const maxAffordable = (s.balance + expectedIn - mustKeep) / 100; // naira
-  const safeAfter = Math.max(0, (s.balance + expectedIn - amountKobo) / s.horizonDays / 100);
+  const maxAffordable = (s.spendable + expectedIn - mustKeep) / 100; // naira
+  const safeAfter = Math.max(0, (s.spendable + expectedIn - amountKobo) / s.horizonDays / 100);
   const waitLine = s.mode === "salary"
     ? "Wait till payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", or send a smaller amount."
     : s.mode === "average"
       ? "Wait till the end of the month, or send a smaller amount."
       : "Wait for money to come in, or send a smaller amount.";
-  if (amountKobo <= s.balance + expectedIn - mustKeep) {
-    const leftPerDay = (s.balance + expectedIn - amountKobo) / s.horizonDays / 100;
+  if (amountKobo <= s.spendable + expectedIn - mustKeep) {
+    const leftPerDay = (s.spendable + expectedIn - amountKobo) / s.horizonDays / 100;
     const tail = s.mode === "salary" ? " a day until payday. Go ahead." : s.mode === "average" ? " a day this month. Go ahead." : " a day this week. Go ahead.";
     return {
       status: "fits", maxAffordable, safeAfter,
@@ -1953,7 +2501,7 @@ function analyseSpend(amountNaira) {
         ", and afterwards you would still have ₦" + fmt(leftPerDay) + tail
     };
   }
-  if (amountKobo <= s.balance + expectedIn) {
+  if (amountKobo <= s.spendable + expectedIn) {
     const suggestion = maxAffordable > 0
       ? "The most you can send now and still eat and move every day is ₦" + fmt(maxAffordable) + ". "
       : "Right now there is no room — even your daily minimum needs the money that is left. ";
@@ -1965,8 +2513,11 @@ function analyseSpend(amountNaira) {
   const tail = s.mode === "salary" ? "It does not fit — not this month." : "It does not fit — not right now.";
   return {
     status: "over", maxAffordable, safeAfter,
-    message: "<b>That is more than you have.</b> You have ₦" + fmt(s.balance / 100) +
-      " left, and this costs ₦" + fmt(amountNaira) + ". " + tail
+    message: s.goalsTotal > 0
+      ? "<b>That is more than you have free.</b> You have ₦" + fmt(Math.max(0, s.spendable) / 100) +
+        " free to spend (₦" + fmt(s.goalsTotal / 100) + " is kept for goals), and this costs ₦" + fmt(amountNaira) + ". " + tail
+      : "<b>That is more than you have.</b> You have ₦" + fmt(s.balance / 100) +
+        " left, and this costs ₦" + fmt(amountNaira) + ". " + tail
   };
 }
 function affordAnswer(amountNaira) {
@@ -2394,11 +2945,11 @@ function followUpAnswer(when) {
     const label = when === "tomorrow" ? "Tomorrow" : "Next week";
     if (lastCtx && lastCtx.type === "afford") {
       const mustKeep = FLOOR_PER_DAY * 7;
-      if (lastCtx.amount * 100 <= s.balance + s.expectedWeekIn - mustKeep) {
-        const leftThen = (s.balance + s.expectedWeekIn - lastCtx.amount * 100) / 7 / 100;
+      if (lastCtx.amount * 100 <= s.spendable + s.expectedWeekIn - mustKeep) {
+        const leftThen = (s.spendable + s.expectedWeekIn - lastCtx.amount * 100) / 7 / 100;
         return "<b>Yes — even " + when + ".</b> Sending ₦" + fmt(lastCtx.amount) + " then still leaves you ₦" + fmt(leftThen) + " a day for that week.";
       }
-      const maxThen = (s.balance + s.expectedWeekIn - mustKeep) / 100;
+      const maxThen = (s.spendable + s.expectedWeekIn - mustKeep) / 100;
       return "<b>" + label + " it gets tighter.</b> The most you could send then and still eat and move every day is ₦" + fmt(Math.max(0, maxThen)) + ".";
     }
     return label + " works the same way — your safe daily is ₦" + naira(s.dailySafe) + " a day, based on what has come in lately.";
@@ -2411,11 +2962,11 @@ function followUpAnswer(when) {
     if (lastCtx && lastCtx.type === "afford") {
       const horizon = s.horizonDays;
       const mustKeep = FLOOR_PER_DAY * horizon;
-      if (lastCtx.amount * 100 <= s.balance - mustKeep) {
-        const leftThen = (s.balance - lastCtx.amount * 100) / horizon / 100;
+      if (lastCtx.amount * 100 <= s.spendable - mustKeep) {
+        const leftThen = (s.spendable - lastCtx.amount * 100) / horizon / 100;
         return "<b>Yes — even " + when + ".</b> Sending ₦" + fmt(lastCtx.amount) + " then still leaves you ₦" + fmt(leftThen) + " a day this month.";
       }
-      const maxThen = (s.balance - mustKeep) / 100;
+      const maxThen = (s.spendable - mustKeep) / 100;
       return "<b>" + label + " it gets tighter.</b> The most you could send then and still eat and move every day is ₦" + fmt(Math.max(0, maxThen)) + ".";
     }
     return label + " works the same way — your safe daily is ₦" + naira(s.dailySafe) + " a day, planned from what you usually make each month.";
@@ -2429,19 +2980,96 @@ function followUpAnswer(when) {
     return "By " + when + ", payday will have come — your salary lands on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ", so you will have a fresh ₦" + fmt(income.salaryKobo / 100) + " to work with.";
   }
   const daysLeftThen = Math.max(1, daysBetween(future, s.payday));
-  const safeThen = s.balance / daysLeftThen;
+  const safeThen = Math.max(0, s.spendable) / daysLeftThen;
   const label = when === "tomorrow" ? "Tomorrow" : "Next week";
   if (lastCtx && lastCtx.type === "afford") {
     const mustKeep = FLOOR_PER_DAY * daysLeftThen;
-    if (lastCtx.amount * 100 <= s.balance - mustKeep) {
-      const leftThen = (s.balance - lastCtx.amount * 100) / daysLeftThen / 100;
+    if (lastCtx.amount * 100 <= s.spendable - mustKeep) {
+      const leftThen = (s.spendable - lastCtx.amount * 100) / daysLeftThen / 100;
       return "<b>Yes — even " + when + ".</b> Sending ₦" + fmt(lastCtx.amount) + " then still leaves you ₦" + fmt(leftThen) + " a day until payday.";
     }
-    const maxThen = (s.balance - mustKeep) / 100;
+    const maxThen = (s.spendable - mustKeep) / 100;
     return "<b>" + label + " it gets tighter.</b> The most you could send then and still eat and move every day is ₦" + fmt(Math.max(0, maxThen)) + ".";
   }
   return label + " you will have " + daysLeftThen + " days left till payday, so your safe daily will be about ₦" + fmt(safeThen) + " a day.";
 }
+
+function findGoalInText(tt) {
+  const list = activeGoals();
+  if (!list.length) return null;
+  const exact = list.find(g => tt.includes(g.name.toLowerCase()));
+  if (exact) return exact;
+  const synonyms = [
+    ["rent", ["rent", "landlord"]],
+    ["school", ["school", "fees"]],
+    ["car", ["car"]],
+    ["building", ["building", "house project", "build"]],
+    ["loan", ["loan", "debt"]],
+    ["birthday", ["birthday", "party"]]
+  ];
+  for (const [key, words] of synonyms) {
+    if (!words.some(w => tt.includes(w))) continue;
+    const hit = list.find(g => g.name.toLowerCase().includes(key));
+    if (hit) return hit;
+  }
+  const words = tt.split(" ").filter(w => w.length > 2);
+  return list.find(g => g.name.toLowerCase().split(" ").some(w => w.length > 2 && words.includes(w))) || null;
+}
+function goalChatAnswer(g, s) {
+  const plan = goalPlan(g);
+  if (plan.status === "reached") {
+    return "Your <b>" + escapeHtml(g.name) + "</b> goal is reached — ₦" + naira(g.setAsideKobo) +
+      " of ₦" + naira(g.targetKobo) + " kept. Finish it in Goals when you are ready to use the money.";
+  }
+  return "Your <b>" + escapeHtml(g.name) + "</b> goal: ₦" + naira(g.setAsideKobo) + " of ₦" + naira(g.targetKobo) +
+    " kept, ₦" + naira(plan.remaining) + " to go by " + goalDateLabel(g) + ". " + escapeHtml(goalPlanText(g));
+}
+function goalReply(tt, t, s, amount) {
+  const list = activeGoals();
+  const asksList = hasAny(t, [" what am i saving for ", " my goals ", " goals do i have ", " saving goals ", " what goals "]);
+  const mentionsGoal = hasAny(t, [" goal ", " goals ", " saving for ", " save for ", " set aside ", " put aside "]) ||
+    /towards|toward/.test(tt) || asksList;
+  const g = findGoalInText(tt);
+  // A goal named in passing ("spend on rent", "afford a car") is not a goal
+  // question unless the user asks how it is going.
+  const asksProgress = /how is|how are|going|progress|doing/.test(tt);
+  if (!mentionsGoal && !(g && asksProgress)) return null;
+  if (!list.length) {
+    return "You have no goals yet. Add one in Goals — rent, school fees, a car — and Padi will keep that money out of your safe number.";
+  }
+  if (asksList && !g) {
+    return "You are saving for: " + list.map(x => {
+      const plan = goalPlan(x);
+      return "<b>" + escapeHtml(x.name) + "</b> (₦" + naira(x.setAsideKobo) + " of ₦" + naira(x.targetKobo) +
+        ", by " + goalDateLabel(x) + ", " + goalStatusLabel(plan).toLowerCase() + ")";
+    }).join("; ") + ". Altogether ₦" + naira(s.goalsTotal) + " is kept for goals.";
+  }
+  if (!g) {
+    return "Which goal do you mean? You are saving for: " + list.map(x => escapeHtml(x.name)).join(", ") + ".";
+  }
+  if (amount > 0 && hasAny(t, [" put ", " add ", " set aside ", " save ", " towards ", " toward "])) {
+    const amountKobo = Math.round(amount * 100);
+    const remaining = goalRemainingKobo(g);
+    if (amountKobo > remaining) {
+      return "You only need <b>₦" + naira(remaining) + "</b> more for " + escapeHtml(g.name) +
+        " — putting ₦" + fmt(amount) + " aside is more than the goal needs.";
+    }
+    if (amountKobo > s.spendable) {
+      return "Not right now — you have <b>₦" + naira(Math.max(0, s.spendable)) + "</b> free to spend, and ₦" +
+        naira(s.goalsTotal) + " already kept for goals. Putting ₦" + fmt(amount) + " aside would dip into money that is not free.";
+    }
+    const safeAfter = dailySafeForSpendable(s.spendable - amountKobo, s);
+    let answer = "<b>Yes.</b> Putting ₦" + fmt(amount) + " towards " + escapeHtml(g.name) +
+      " leaves your safe number at ₦" + naira(safeAfter) + " a day, down from ₦" + naira(s.dailySafe) + ".";
+    if (safeAfter < FLOOR_PER_DAY) {
+      answer += " Careful though — that is under ₦3,000 a day for food and transport, so it would feel tight.";
+    }
+    answer += " Set it aside from the goal page when you are ready — the money stays in your bank, Padi keeps count.";
+    return answer;
+  }
+  return goalChatAnswer(g, s);
+}
+
 function padiReply(text) {
   const tt = text.toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
   const t = " " + tt + " ";
@@ -2454,6 +3082,11 @@ function padiReply(text) {
   if (mWhen && (/^(what about|and|how about|what of)/.test(tt) || tt === mWhen[1])) {
     return followUpAnswer(mWhen[1]);
   }
+
+  // 1b. Goals — before payday/salary/category branches, so "rent goal" and
+  // "put money towards the car" reach the goal, not the rent category.
+  const goalAnswer = goalReply(tt, t, s, amount);
+  if (goalAnswer) return goalAnswer;
 
   // 2. Payday
   if (hasAny(t, [" payday ", " get paid ", " salary day "])) {
@@ -2505,20 +3138,23 @@ function padiReply(text) {
     return "At ₦" + naira(s.dailySafe) + " a day, you can spend <b>₦" + naira(s.dailySafe * d) + "</b> over the next " + d + " days — that takes you right up to payday.";
   }
   if (/how much can i spend this week/.test(tt)) {
+    const weekAmt = safeLensAmountKobo(s, "week");
+    const kept = s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " stays kept for goals." : "";
     if (s.mode === "irregular") {
-      return "This week you can spend <b>₦" + naira(s.dailySafe * 7) + "</b> — ₦" + naira(s.dailySafe) + " a day for 7 days, based on what has come in lately.";
+      return "This week you can spend <b>₦" + naira(weekAmt) + "</b> — ₦" + naira(s.dailySafe) + " a day for 7 days, based on what has come in lately." + kept;
     }
-    const d = Math.min(7, s.mode === "salary" ? s.daysLeft : s.horizonDays);
-    return "This week you can spend <b>₦" + naira(s.dailySafe * d) + "</b> — ₦" + naira(s.dailySafe) + " a day for " + d + " days.";
+    return "This week you can spend <b>₦" + naira(weekAmt) + "</b> — ₦" + naira(s.dailySafe) + " a day for 7 days." + kept;
   }
   if (/how much can i spend this month/.test(tt)) {
+    const monthAmt = safeLensAmountKobo(s, "month");
+    const kept = s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " stays kept for goals." : "";
     if (s.mode === "irregular") {
-      return "You have <b>₦" + naira(s.balance) + "</b> left, and your safe number is ₦" + naira(s.dailySafe) + " a day, based on what has come in lately.";
+      return "This month you can spend <b>₦" + naira(monthAmt) + "</b> — your safe number is ₦" + naira(s.dailySafe) + " a day, based on what has come in lately." + kept;
     }
     if (s.mode === "average") {
-      return "This month you have <b>₦" + naira(s.balance) + "</b> left to spend, and your safe number is ₦" + naira(s.dailySafe) + " a day — planned from what you usually make, about ₦" + fmt(s.avgMonthlyIn) + " a month.";
+      return "This month you can spend <b>₦" + naira(monthAmt) + "</b> — your safe number is ₦" + naira(s.dailySafe) + " a day, planned from what you usually make, about ₦" + fmt(s.avgMonthlyIn) + " a month." + kept;
     }
-    return "This month you have <b>₦" + naira(s.balance) + "</b> left to spend, and your safe number is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
+    return "This month you can spend <b>₦" + naira(monthAmt) + "</b> — your safe number is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + "." + kept;
   }
 
   // 5. Spending breakdown (past tense + a category) / total spent
@@ -2554,16 +3190,20 @@ function padiReply(text) {
       if (banks.length > 1) {
         return "You have <b>₦" + naira(s.balance) + "</b> left across your " + banks.length + " banks — " +
           banks.map(b => b.name + " ₦" + naira(b.balanceKobo)).join(", ") +
-          ". That is ₦" + naira(s.dailySafe) + " a day this week, based on what has come in lately.";
+          ". That is ₦" + naira(s.dailySafe) + " a day this week, based on what has come in lately." +
+          (s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " of it is kept for goals, so ₦" + naira(Math.max(0, s.spendable)) + " is free." : "");
       }
-      return "You have <b>₦" + naira(s.balance) + "</b> left in your account. That is ₦" + naira(s.dailySafe) + " a day this week, based on what has come in lately.";
+      return "You have <b>₦" + naira(s.balance) + "</b> left in your account. That is ₦" + naira(s.dailySafe) + " a day this week, based on what has come in lately." +
+        (s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " of it is kept for goals, so ₦" + naira(Math.max(0, s.spendable)) + " is free." : "");
     }
     if (banks.length > 1) {
       return "You have <b>₦" + naira(s.balance) + "</b> left across your " + banks.length + " banks — " +
         banks.map(b => b.name + " ₦" + naira(b.balanceKobo)).join(", ") +
-        ". That is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
+        ". That is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + "." +
+          (s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " of it is kept for goals, so ₦" + naira(Math.max(0, s.spendable)) + " is free." : "");
     }
-    return "You have <b>₦" + naira(s.balance) + "</b> left in your account. That is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + ".";
+    return "You have <b>₦" + naira(s.balance) + "</b> left in your account. That is ₦" + naira(s.dailySafe) + " a day until payday on " + s.payday.getDate() + " " + monthNames[s.payday.getMonth()] + "." +
+      (s.goalsTotal > 0 ? " ₦" + naira(s.goalsTotal) + " of it is kept for goals, so ₦" + naira(Math.max(0, s.spendable)) + " is free." : "");
   }
 
   // 7. Safe daily (no amount in the question — it is about the limit, not a purchase)
@@ -2590,7 +3230,9 @@ function padiReply(text) {
       ? "It fits — afterwards you would still have ₦" + fmt(chk.safeAfter) + " a day."
       : chk.status === "tight"
         ? "It does not fit right now — the most you can send and still eat and move every day is ₦" + fmt(chk.maxAffordable) + "."
-        : "That is more than you have — you have ₦" + fmt(s.balance / 100) + " left.";
+        : s.goalsTotal > 0
+          ? "That is more than you have free — you have ₦" + fmt(Math.max(0, s.spendable) / 100) + " free, with ₦" + fmt(s.goalsTotal / 100) + " kept for goals."
+          : "That is more than you have — you have ₦" + fmt(s.balance / 100) + " left.";
     return "₦" + fmt(amount) + " is about <b>" + rounded + (rounded === 1 ? " day" : " days") + "</b> of your safe spending — at ₦" + naira(s.dailySafe) + " a day. " + fitLine;
   }
 
@@ -2799,6 +3441,9 @@ document.getElementById("menuDrawer").addEventListener("click", e => {
   } else if (action === "history") {
     closeMenu();
     openHistory();
+  } else if (action === "goals") {
+    closeMenu();
+    openGoals();
   }
 });
 document.getElementById("menuDrawer").addEventListener("change", e => {
@@ -2810,6 +3455,10 @@ document.getElementById("menuDrawer").addEventListener("change", e => {
     chartPeriod = e.target.value;
     LS.set("chartPeriod", chartPeriod);
     renderChart();
+  } else if (e.target.id === "settingSafeLens") {
+    safeLens = e.target.value;
+    LS.set("safeLens", safeLens);
+    render();
   } else if (e.target.id === "settingHistoryPeriod") {
     historyPeriod = e.target.value;
     LS.set("historyPeriod", historyPeriod);
@@ -3044,6 +3693,69 @@ document.getElementById("chatInput").addEventListener("keydown", e => {
 document.querySelectorAll("#chatChips .chip").forEach(chip => {
   chip.addEventListener("click", () => sendChat(chip.dataset.q));
 });
+
+
+// ---- Safe lens + goals wiring ----
+document.querySelectorAll("#safeLensChips .lens-chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    safeLens = chip.dataset.lens;
+    LS.set("safeLens", safeLens);
+    render();
+  });
+});
+document.getElementById("goalsStrip").addEventListener("click", openGoals);
+document.getElementById("goalsMoreBtn").addEventListener("click", openGoals);
+document.getElementById("goalsMoreSummary").addEventListener("click", e => {
+  if (e.target.closest("[data-goals-open]")) openGoals();
+});
+document.getElementById("goalsBack").addEventListener("click", closeGoals);
+document.getElementById("goalNewBtn").addEventListener("click", () => openGoalForm(null));
+document.getElementById("goalsList").addEventListener("click", e => {
+  const card = e.target.closest("[data-goal-id]");
+  if (card) openGoalDetail(card.dataset.goalId);
+});
+document.getElementById("goalsDoneList").addEventListener("click", e => {
+  const card = e.target.closest("[data-goal-id]");
+  if (card) openGoalDetail(card.dataset.goalId);
+});
+document.getElementById("goalDetailBack").addEventListener("click", () => {
+  renderGoalsPage();
+  showGoalView("goalListView");
+});
+document.getElementById("goalDetailContent").addEventListener("click", e => {
+  const btn = e.target.closest("[data-goal-action]");
+  if (!btn || btn.disabled) return;
+  const action = btn.dataset.goalAction;
+  if (action === "edit") openGoalForm(selectedGoalId);
+  else openGoalMove(action);
+});
+document.querySelectorAll("#goalQuickPicks .chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.getElementById("goalName").value = chip.dataset.goalName;
+    renderGoalFormPreview();
+  });
+});
+["goalName", "goalTarget", "goalDate"].forEach(id => {
+  document.getElementById(id).addEventListener("input", renderGoalFormPreview);
+  document.getElementById(id).addEventListener("change", renderGoalFormPreview);
+});
+document.getElementById("goalSaveBtn").addEventListener("click", saveGoalForm);
+function goalFormBack() {
+  if (editingGoalId && goalById(editingGoalId)) renderGoalDetail();
+  else { renderGoalsPage(); showGoalView("goalListView"); }
+}
+document.getElementById("goalFormBack").addEventListener("click", goalFormBack);
+document.getElementById("goalFormCancel").addEventListener("click", goalFormBack);
+document.getElementById("goalMoveAmount").addEventListener("input", renderGoalMovePreview);
+document.querySelectorAll("#goalMoveQuick .chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.getElementById("goalMoveAmount").value = chip.dataset.amount;
+    renderGoalMovePreview();
+  });
+});
+document.getElementById("goalMoveConfirm").addEventListener("click", confirmGoalMove);
+document.getElementById("goalMoveBack").addEventListener("click", renderGoalDetail);
+document.getElementById("goalMoveCancel").addEventListener("click", renderGoalDetail);
 
 // ---- Boot: returning user goes straight in ----
 (function boot() {
