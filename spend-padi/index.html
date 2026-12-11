@@ -136,6 +136,25 @@
   }
   .hero .verdict { font-size: 15px; color: #E6EEFB; margin-top: 10px; line-height: 1.5; }
   .hero .meta { font-size: 13px; color: #A9C6F5; margin-top: 16px; }
+  .bank-drop-btn {
+    background: none; border: none; cursor: pointer; padding: 6px 0 0;
+    font-size: 14px; font-weight: 700; color: #C4D8F8; font-family: inherit;
+  }
+  .bank-drop { margin-top: 6px; }
+  .bank-drop-row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 9px 2px; border-top: 1px solid rgba(255,255,255,.10);
+    font-size: 15px; color: #E6EEFB;
+  }
+  .bank-drop-row b { font-weight: 700; }
+  .glass {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 18px; padding: 14px 18px; margin-top: 18px;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  .glass .safe-num { font-size: 26px; }
+  .glass .meta { margin-top: 6px; }
   .earn-line { margin-top: 14px; font-size: 14px; color: #8EA6CC; text-align: center; }
   .earn-line button {
     background: none; border: none; color: #5AA9FF; font-size: 14px; font-weight: 700;
@@ -240,6 +259,7 @@
     .hero .balance { font-size: 56px; }
     .hero .balance small { font-size: 28px; }
     .hero .safe-num { font-size: 38px; }
+    .glass .safe-num { font-size: 30px; }
     .onb-hero { padding-top: 14vh; }
   }
 </style>
@@ -360,12 +380,14 @@
           <button class="eye-btn" id="eyeBtn" type="button" aria-label="Hide balance"></button>
         </div>
         <p class="balance"><small>₦</small><span id="balanceNum"></span></p>
-        <p class="balance-label" id="balanceLabel">left in your account</p>
-        <div class="rule"></div>
-        <p class="safe-label">Safe to spend today</p>
-        <p class="safe-num" id="answerLine"></p>
+        <button class="bank-drop-btn" id="bankDropBtn" type="button">All banks ⌄</button>
+        <div id="bankDrop" class="bank-drop hidden"></div>
+        <div class="glass">
+          <p class="safe-label">Safe to spend</p>
+          <p class="safe-num" id="answerLine"></p>
+          <p class="meta" id="heroMeta"></p>
+        </div>
         <p class="verdict"><b id="verdictTitle"></b> <span id="verdictText"></span></p>
-        <p class="meta" id="heroMeta"></p>
       </section>
       <div id="saveAlertCard" class="card hidden" style="margin-top:14px"></div>
       <p class="earn-line" id="earnLine"></p>
@@ -596,6 +618,7 @@ const CAT_LABELS = {
 let selectedCat = "food";
 let selectedInCat = "work";
 let balanceHidden = false;
+let bankDropOpen = false;
 let showAllTxns = false;
 let pendingSpend = null;
 let analysisOpen = false;
@@ -898,7 +921,14 @@ function render() {
   document.getElementById("eyeBtn").innerHTML = balanceHidden ? EYE_OFF : EYE_OPEN;
   document.getElementById("eyeBtn").setAttribute("aria-label", balanceHidden ? "Show balance" : "Hide balance");
   document.getElementById("balanceNum").textContent = balanceHidden ? "••••••" : naira(s.balance);
-  document.getElementById("balanceLabel").textContent = banks.length > 1 ? "left across " + banks.length + " banks" : "left in your account";
+  const dropBtn = document.getElementById("bankDropBtn");
+  dropBtn.textContent = (banks.length > 1 ? "All banks" : banks[0].name) + (bankDropOpen ? " ⌃" : " ⌄");
+  const drop = document.getElementById("bankDrop");
+  drop.classList.toggle("hidden", !bankDropOpen);
+  drop.innerHTML = banks.map(b =>
+    '<div class="bank-drop-row"><span>' + escapeHtml(b.name) + '</span><b>' +
+    (balanceHidden ? "••••••" : "₦" + naira(b.balanceKobo)) + '</b></div>'
+  ).join("");
   renderMyBanks(s);
 
   const meta = document.getElementById("heroMeta");
@@ -1938,6 +1968,10 @@ document.getElementById("tabChat").addEventListener("click", () => switchTab("ch
 
 document.getElementById("eyeBtn").addEventListener("click", () => {
   balanceHidden = !balanceHidden;
+  render();
+});
+document.getElementById("bankDropBtn").addEventListener("click", () => {
+  bankDropOpen = !bankDropOpen;
   render();
 });
 document.getElementById("txnToggle").addEventListener("click", () => {
