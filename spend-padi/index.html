@@ -4046,6 +4046,7 @@ const actionSlider = (() => {
   let focusWithin = false;
   let drag = null;
   let suppressClickUntil = 0;
+  let wasVisible = false;
 
   function makeClone(card) {
     const clone = card.cloneNode(true);
@@ -4060,14 +4061,27 @@ const actionSlider = (() => {
 
   function step() {
     const card = track.querySelector(".action");
-    return card ? card.getBoundingClientRect().width + 12 : 0;
+    const width = card ? card.getBoundingClientRect().width : 0;
+    // The slider is built while the app view is still hidden, so a card can
+    // measure 0 wide. Never turn that into a position: the 12px gap alone
+    // would leave the last card's clone in view with Ask Padi peeking in.
+    return width > 0 ? width + 12 : 0;
+  }
+  function isVisible() {
+    return row.offsetParent !== null &&
+      !row.classList.contains("hidden") &&
+      !document.getElementById("paneToday").classList.contains("hidden") &&
+      !document.getElementById("viewApp").classList.contains("hidden");
   }
   function realIndex() {
     return ((index - 1) % count + count) % count;
   }
   function paint(animate) {
     track.classList.toggle("no-transition", animate === false || reducedMotion.matches);
-    track.style.transform = "translateX(" + (-index * step()) + "px)";
+    const distance = step();
+    if (distance > 0) {
+      track.style.transform = "translateX(" + (-index * distance) + "px)";
+    }
     const active = realIndex();
     dots.forEach((dot, i) => {
       dot.classList.toggle("on", i === active);
@@ -4083,6 +4097,15 @@ const actionSlider = (() => {
     paint(false);
     // Let the jump paint before transitions come back.
     requestAnimationFrame(() => track.classList.remove("no-transition"));
+  }
+  function align() {
+    // Re-measure once Today is actually on screen (boot, returning to the
+    // tab, banks connected) and snap to the current card with no animation.
+    if (!isVisible() || drag) return false;
+    normalize();
+    paint(false);
+    requestAnimationFrame(() => track.classList.remove("no-transition"));
+    return true;
   }
   function canAutoSlide() {
     return !reducedMotion.matches && !document.hidden && !menuOpen &&
@@ -4192,7 +4215,10 @@ const actionSlider = (() => {
   }));
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stop();
-    else schedule(4000);
+    else {
+      align();
+      schedule(4000);
+    }
   });
   if (reducedMotion.addEventListener) {
     reducedMotion.addEventListener("change", () => {
@@ -4202,6 +4228,12 @@ const actionSlider = (() => {
     });
   }
   const stateObserver = new MutationObserver(() => {
+    const visible = isVisible();
+    // Boot reveals the app after this slider is built, and tab switches hide
+    // and show Today. Align in the same frame it becomes visible, before
+    // the browser paints the stale offset.
+    if (visible && !wasVisible) align();
+    wasVisible = visible;
     if (canAutoSlide()) {
       if (!timer) schedule(4000);
     } else {
@@ -4212,11 +4244,22 @@ const actionSlider = (() => {
   stateObserver.observe(document.getElementById("viewApp"), { attributes: true, attributeFilter: ["class"] });
   stateObserver.observe(document.getElementById("paneToday"), { attributes: true, attributeFilter: ["class"] });
   stateObserver.observe(row, { attributes: true, attributeFilter: ["class"] });
-  window.addEventListener("resize", () => paint(false));
+  window.addEventListener("resize", () => {
+    if (isVisible()) paint(false);
+  });
+  window.addEventListener("orientationchange", () => {
+    requestAnimationFrame(align);
+  });
+  window.addEventListener("load", align);
 
   paint(false);
+  wasVisible = isVisible();
+  requestAnimationFrame(() => {
+    align();
+    requestAnimationFrame(align);
+  });
   schedule(4000);
-  return { goTo, schedule, stop, paint };
+  return { goTo, schedule, stop, paint, align };
 })();
 
 document.getElementById("actionsTrack").addEventListener("click", e => {
