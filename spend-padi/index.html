@@ -393,6 +393,12 @@
   .diag-stat small { color: #8EA6CC; display: block; font-size: 12px; margin-bottom: 4px; }
   .diag-stat b { font-size: 22px; color: #F2F7FF; }
   .reserve-line { font-size: 14px; color: #FFD9A0; margin-top: 10px; line-height: 1.5; }
+  .padis-take-btn {
+    margin-top: 12px; background: rgba(46,139,255,.14); border: 1px solid rgba(90,169,255,.3);
+    color: #D7E4FA; font-size: 14px; font-weight: 700; border-radius: 999px;
+    padding: 8px 16px; cursor: pointer;
+  }
+  .padis-take-btn:active { background: rgba(46,139,255,.25); }
   .earn-line { margin-top: 14px; font-size: 14px; color: #8EA6CC; text-align: center; }
   .earn-line button {
     background: none; border: none; color: #5AA9FF; font-size: 14px; font-weight: 700;
@@ -720,8 +726,11 @@
           <p class="safe-num" id="answerLine"></p>
           <p class="meta" id="heroMeta"></p>
         </div>
-        <p class="verdict"><b id="verdictTitle"></b> <span id="verdictText"></span></p>
-        <p class="reserve-line hidden" id="reserveLine"></p>
+        <button class="padis-take-btn" id="padisTakeBtn" type="button" aria-expanded="false" aria-controls="padisTakePanel">Padi's take ⌄</button>
+        <div id="padisTakePanel" class="hidden">
+          <p class="verdict"><b id="verdictTitle"></b> <span id="verdictText"></span></p>
+          <p class="reserve-line hidden" id="reserveLine"></p>
+        </div>
       </section>
       <div id="saveAlertCard" class="card hidden" style="margin-top:14px"></div>
       <div class="actions" id="actionsRow" role="region" aria-roledescription="carousel" aria-label="Quick actions">
@@ -761,7 +770,10 @@
 
       <section id="chartSection" style="margin-top:20px">
         <div class="card chart-card">
-          <h2>Money in and out</h2>
+          <div class="sec-head">
+            <h2>Money trend</h2>
+            <button class="linkbtn" id="trendOpenBtn" type="button" style="text-decoration:none">See more ›</button>
+          </div>
           <div class="chips chart-chips" id="chartChips">
             <button type="button" class="chip" data-period="day">Day</button>
             <button type="button" class="chip" data-period="week">Week</button>
@@ -802,6 +814,8 @@
         <button type="button" class="chip small" data-q="Can I send ₦20,000 to my brother this week?">Send ₦20,000 to my brother</button>
         <button type="button" class="chip small" data-q="Can I spend ₦10,000 on fuel this week?">Fuel — ₦10,000</button>
         <button type="button" class="chip small" data-q="Can I eat out for ₦5,000 with friends?">Eat out — ₦5,000</button>
+        <button type="button" class="chip small" data-q="Analyse my spending">Analyse my spending</button>
+        <button type="button" class="chip small" data-q="Show my money over time">My money over time</button>
       </div>
       <div class="chat-input">
         <input type="text" id="chatInput" placeholder="Ask Padi anything…" maxlength="200" autocomplete="off">
@@ -817,9 +831,21 @@
         <button class="btn" id="noBankBtnMore">Connect a bank</button>
       </div>
 
+      <section id="weeklySection" style="margin-top:18px">
+        <h2>Weekly report</h2>
+        <div class="card" id="weeklyCard"></div>
+      </section>
+
+      <section id="goalsMoreSection" style="margin-top:28px">
+        <div class="sec-head">
+          <h2>Goals</h2>
+          <button class="linkbtn" id="goalsMoreBtn" type="button" style="text-decoration:none">See goals</button>
+        </div>
+        <div class="card" id="goalsMoreSummary"></div>
+      </section>
+
       <section id="addSection" style="margin-top:18px">
-        <h2>Check before you spend</h2>
-        <p class="lede">Tell Padi what you are about to spend — it checks it first.</p>
+        <h2>Check a spend</h2>
         <div class="card">
           <div class="chips" id="ioChips">
             <button type="button" class="chip on" data-io="out">Spending</button>
@@ -888,33 +914,39 @@
       </section>
 
 
-      <section id="goalsMoreSection" style="margin-top:28px">
-        <div class="sec-head">
-          <h2>Goals</h2>
-          <button class="linkbtn" id="goalsMoreBtn" type="button" style="text-decoration:none">See goals</button>
-        </div>
-        <div class="card" id="goalsMoreSummary"></div>
+      <section id="subsSection" style="margin-top:28px">
+        <h2>Forgotten subscriptions</h2>
+        <div class="card" id="subsMoreCard"></div>
       </section>
 
-      <div id="analysisWrap">
-        <button class="btn ghost" id="analyseBtn" type="button" style="margin-top:20px">Analyse my spending</button>
-        <div id="analysisCard" class="card hidden" style="margin-top:14px"></div>
-      </div>
+      <section id="whereSection" style="margin-top:28px">
+        <h2>Where your money went</h2>
+        <div class="card" id="whereMoreCard"></div>
+      </section>
 
+      <p class="earn-line" id="earnLine"></p>
+    </div>
 
-      <div id="trendWrap">
-        <button class="btn ghost" id="trendBtn" type="button" style="margin-top:20px">My money over time</button>
-        <div id="trendCard" class="card hidden" style="margin-top:14px"></div>
-      </div>
-
-
-      <section id="splitSection" class="hidden">
+    <!-- MONEY TREND PAGE -->
+    <div id="paneTrend" class="hidden">
+      <section style="margin-top:18px">
+        <button class="back-btn" id="trendBack" type="button">← Back</button>
+        <h2 class="history-title">Money trend</h2>
+        <div class="card" id="trendCard" style="margin-top:14px"></div>
+      <section id="splitSection" style="margin-top:24px">
         <h2>Your income split</h2>
-        <p class="lede">How your average monthly income is divided — saving first, then bills, then spending.</p>
         <div class="card" id="splitCard" style="padding:6px 20px"></div>
       </section>
 
 
+      </section>
+    </div>
+
+    <!-- ACCOUNTS PAGE (hamburger menu only) -->
+    <div id="paneAccounts" class="hidden">
+      <section style="margin-top:18px">
+        <button class="back-btn" id="accountsBack" type="button">← Back</button>
+        <h2 class="history-title">Accounts</h2>
       <section id="banksSection">
         <div class="sec-head">
           <h2>My banks</h2>
@@ -926,7 +958,7 @@
 
 
       <p class="bank-line" id="bankLine"></p>
-      <p class="earn-line" id="earnLine"></p>
+      </section>
     </div>
 
     <!-- TRANSACTION HISTORY PAGE -->
@@ -1739,6 +1771,8 @@ function switchTab(tab) {
   document.getElementById("viewApp").classList.toggle("today-active", tab === "today");
   document.getElementById("paneHistory").classList.add("hidden");
   document.getElementById("paneGoals").classList.add("hidden");
+  document.getElementById("paneTrend").classList.add("hidden");
+  document.getElementById("paneAccounts").classList.add("hidden");
   ["today", "chat", "more"].forEach(t => {
     const cap = t.charAt(0).toUpperCase() + t.slice(1);
     document.getElementById("pane" + cap).classList.toggle("hidden", tab !== t);
@@ -2116,7 +2150,7 @@ function openHistory() {
     historyReturnTab = !document.getElementById("paneChat").classList.contains("hidden") ? "chat"
       : !document.getElementById("paneMore").classList.contains("hidden") ? "more" : "today";
   }
-  ["paneToday", "paneChat", "paneMore", "paneGoals"].forEach(id =>
+  ["paneToday", "paneChat", "paneMore", "paneGoals", "paneTrend", "paneAccounts"].forEach(id =>
     document.getElementById(id).classList.add("hidden"));
   document.getElementById("paneHistory").classList.remove("hidden");
   ["today", "chat", "more"].forEach(t => {
@@ -2216,7 +2250,7 @@ function openGoals() {
     goalsReturnTab = !document.getElementById("paneChat").classList.contains("hidden") ? "chat"
       : !document.getElementById("paneMore").classList.contains("hidden") ? "more" : "today";
   }
-  ["paneToday", "paneChat", "paneMore", "paneHistory"].forEach(id =>
+  ["paneToday", "paneChat", "paneMore", "paneHistory", "paneTrend", "paneAccounts"].forEach(id =>
     document.getElementById(id).classList.add("hidden"));
   document.getElementById("paneGoals").classList.remove("hidden");
   ["today", "chat", "more"].forEach(t => {
@@ -2633,7 +2667,7 @@ function render() {
   document.getElementById("viewApp").classList.toggle("no-banks", !hasBanks);
   document.getElementById("noBankCard").classList.toggle("hidden", hasBanks);
   document.getElementById("noBankCardMore").classList.toggle("hidden", hasBanks);
-  ["heroSection", "saveAlertCard", "actionsRow", "goalsStrip", "chartSection", "txnSection", "addSection", "goalsMoreSection", "analysisWrap", "trendWrap", "splitSection", "banksSection", "bankLine", "earnLine"].forEach(id => {
+  ["heroSection", "saveAlertCard", "actionsRow", "goalsStrip", "chartSection", "txnSection", "weeklySection", "addSection", "goalsMoreSection", "subsSection", "whereSection", "splitSection", "banksSection", "bankLine", "earnLine"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle("hidden", !hasBanks);
   });
@@ -2725,8 +2759,9 @@ function render() {
     document.getElementById("banksSection").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
-  if (analysisOpen) renderAnalysis();
-  if (trendOpen) renderTrend();
+  renderWeeklyReport(s);
+  renderMoreExtras();
+  if (!document.getElementById("paneTrend").classList.contains("hidden")) renderTrend();
   renderSplit();
   renderSaveAlert();
 }
@@ -2869,7 +2904,7 @@ function renderSaveAlert() {
   const shortfall = est.avgMonthlyOut - est.avgMonthlyIn;
   card.innerHTML = "<b>Padi's take:</b> From what I can see, you spend about ₦" + fmt(est.avgMonthlyOut) +
     " a month and about ₦" + fmt(est.avgMonthlyIn) + " comes in — so more is going out than coming in, by about ₦" + fmt(shortfall) +
-    " a month. Is there money I can't see, like cash or another bank? You will find a plan to fix it under More, in “My money over time”.";
+    " a month. Is there money I can't see, like cash or another bank? Ask Padi to analyse your spending, or open Money trend on the Today page.";
   card.classList.remove("hidden");
 }
 
@@ -2901,8 +2936,6 @@ function splitHtml() {
   return html;
 }
 function renderSplit() {
-  const sec = document.getElementById("splitSection");
-  sec.classList.remove("hidden");
   document.getElementById("splitCard").innerHTML = splitHtml();
 }
 
@@ -3037,6 +3070,89 @@ function bigBuyDays(amountNaira, s) {
   const safePerDay = s.dailySafe / 100;
   if (safePerDay <= 0) return 0;
   return amountNaira / safePerDay;
+}
+
+// ---- Money trend + Accounts pages ----
+let trendReturnTab = "today";
+let accountsReturnTab = "today";
+function currentTab() {
+  return !document.getElementById("paneChat").classList.contains("hidden") ? "chat"
+    : !document.getElementById("paneMore").classList.contains("hidden") ? "more" : "today";
+}
+function openTrend() {
+  document.getElementById("viewApp").classList.remove("today-active");
+  if (document.getElementById("paneTrend").classList.contains("hidden")) trendReturnTab = currentTab();
+  ["paneToday", "paneChat", "paneMore", "paneHistory", "paneGoals", "paneAccounts"].forEach(id =>
+    document.getElementById(id).classList.add("hidden"));
+  document.getElementById("paneTrend").classList.remove("hidden");
+  ["today", "chat", "more"].forEach(t => {
+    const cap = t.charAt(0).toUpperCase() + t.slice(1);
+    document.getElementById("tab" + cap).classList.toggle("on", t === trendReturnTab);
+  });
+  renderTrend();
+  renderSplit();
+  window.scrollTo(0, 0);
+}
+function openAccounts() {
+  document.getElementById("viewApp").classList.remove("today-active");
+  if (document.getElementById("paneAccounts").classList.contains("hidden")) accountsReturnTab = currentTab();
+  ["paneToday", "paneChat", "paneMore", "paneHistory", "paneGoals", "paneTrend"].forEach(id =>
+    document.getElementById(id).classList.add("hidden"));
+  document.getElementById("paneAccounts").classList.remove("hidden");
+  ["today", "chat", "more"].forEach(t => {
+    const cap = t.charAt(0).toUpperCase() + t.slice(1);
+    document.getElementById("tab" + cap).classList.toggle("on", t === accountsReturnTab);
+  });
+  render();
+  window.scrollTo(0, 0);
+}
+
+// ---- Weekly report + More extras (live numbers only) ----
+function renderWeeklyReport(s) {
+  const card = document.getElementById("weeklyCard");
+  if (!card) return;
+  const weekAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+  let spentWeek = 0;
+  const byCat = {};
+  transactions.forEach(t => {
+    if (t.type !== "debit" || isOwnTransfer(t)) return;
+    const d = new Date(t.date + "T00:00:00");
+    if (d < weekAgo || d > today) return;
+    spentWeek += t.amount;
+    byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+  });
+  const paceWeek = s.dailySafe * 7;
+  const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+  const N = v => balanceHidden ? "••••••" : "₦" + naira(v);
+  let sentence;
+  if (spentWeek <= 0) sentence = "Nothing spent in the last 7 days.";
+  else if (paceWeek > 0 && spentWeek <= paceWeek) sentence = "Inside your pace — keep going like this.";
+  else if (paceWeek > 0) sentence = "Above your pace this week — ease off a little and the month still lands.";
+  else sentence = "Padi will set a pace once your plan is ready.";
+  card.innerHTML =
+    '<div class="an-row"><div><div class="an-what">Spent, last 7 days</div></div><div class="an-amt">' + N(spentWeek) + '</div></div>' +
+    '<div class="an-row"><div><div class="an-what">Your pace for a week</div></div><div class="an-amt">' + N(paceWeek) + '</div></div>' +
+    (top ? '<div class="an-row"><div><div class="an-what">Most went on</div><div class="an-sub">' +
+      escapeHtml(CAT_LABELS[top[0]] || top[0]) + '</div></div><div class="an-amt">' + N(top[1]) + '</div></div>' : '') +
+    '<p class="an-obs"><b>Padi\'s take:</b> ' + sentence + '</p>';
+}
+function renderMoreExtras() {
+  const subs = document.getElementById("subsMoreCard");
+  if (subs) subs.innerHTML = subscriptionsHtml();
+  const where = document.getElementById("whereMoreCard");
+  if (where) {
+    const byCat = {};
+    windowTxns().forEach(t => {
+      if (t.type !== "debit") return;
+      byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+    });
+    const top = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    where.innerHTML = top.length
+      ? top.map(([c, a]) => '<div class="an-row"><div><div class="an-what">' +
+          escapeHtml(CAT_LABELS[c] || c) + '</div></div><div class="an-amt">' +
+          (balanceHidden ? "••••••" : "₦" + naira(a)) + '</div></div>').join("")
+      : '<p class="lede">Nothing spent yet this month.</p>';
+  }
 }
 
 // ---- Analyse my spending ----
@@ -3288,14 +3404,7 @@ function trendHtml() {
 }
 function renderTrend() {
   const card = document.getElementById("trendCard");
-  card.innerHTML = trendHtml() + savingsPlanHtml() + subscriptionsHtml() +
-    "<p style=\"margin-top:16px;text-align:right\"><button type=\"button\" class=\"linkbtn\" id=\"trendClose\" style=\"text-decoration:none\">Close</button></p>";
-  card.classList.remove("hidden");
-  const close = document.getElementById("trendClose");
-  if (close) close.addEventListener("click", () => {
-    trendOpen = false;
-    card.classList.add("hidden");
-  });
+  card.innerHTML = trendHtml() + savingsPlanHtml() + subscriptionsHtml();
 }
 
 // ---- Savings plan ----
@@ -4127,8 +4236,7 @@ document.getElementById("menuDrawer").addEventListener("click", e => {
     if (note) note.classList.remove("hidden");
   } else if (action === "manage-banks") {
     closeMenu();
-    switchTab("more");
-    document.getElementById("banksSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    openAccounts();
   } else if (action === "add-bank") {
     closeMenu();
     openBankStep("add");
@@ -4350,8 +4458,15 @@ const actionSlider = (() => {
   }
   function goTo(real) {
     normalize();
-    index = real + 1;
+    // Take the short way round the circle: from the last card, the first
+    // card is one step forward through its clone, never a jump backwards.
+    const target = real + 1;
+    const options = [target - count, target, target + count]
+      .filter(p => p >= 0 && p <= count + 1);
+    index = options.reduce((best, p) =>
+      Math.abs(p - index) < Math.abs(best - index) ? p : best, options[0]);
     paint(true);
+    if (reducedMotion.matches) normalize();
     schedule(5000);
   }
 
@@ -4493,21 +4608,20 @@ document.getElementById("actionsTrack").addEventListener("click", e => {
   } else if (action === "transactions") {
     openHistory();
   } else if (action === "bank") {
-    switchTab("more");
-    document.getElementById("banksSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    openAccounts();
   }
 });
 document.getElementById("bankAddBtn").addEventListener("click", () => openBankStep("add"));
 
-document.getElementById("analyseBtn").addEventListener("click", () => {
-  analysisOpen = true;
-  renderAnalysis();
-  document.getElementById("analysisCard").scrollIntoView({ behavior: "smooth", block: "start" });
-});
-document.getElementById("trendBtn").addEventListener("click", () => {
-  trendOpen = true;
-  renderTrend();
-  document.getElementById("trendCard").scrollIntoView({ behavior: "smooth", block: "start" });
+document.getElementById("trendOpenBtn").addEventListener("click", openTrend);
+document.getElementById("trendBack").addEventListener("click", () => { switchTab(trendReturnTab); window.scrollTo(0, 0); });
+document.getElementById("accountsBack").addEventListener("click", () => { switchTab(accountsReturnTab); window.scrollTo(0, 0); });
+document.getElementById("padisTakeBtn").addEventListener("click", () => {
+  const panel = document.getElementById("padisTakePanel");
+  const open = panel.classList.toggle("hidden") === false;
+  const btn = document.getElementById("padisTakeBtn");
+  btn.setAttribute("aria-expanded", String(open));
+  btn.textContent = open ? "Padi's take ⌃" : "Padi's take ⌄";
 });
 
 document.querySelectorAll("#ioChips .chip").forEach(chip => {
