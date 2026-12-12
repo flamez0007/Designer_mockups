@@ -1743,6 +1743,25 @@ function addToBank(bankName, amountKobo) {
 function firstName() {
   return account && account.name ? account.name.split(" ")[0] : "there";
 }
+
+// ---- Padi's take dropdown (same pattern as Today) ----
+// Everywhere Padi's take appears it is a button, collapsed by default,
+// expanding to reveal the text. Numbers are dotted when balance is hidden.
+function padisTakeHtml(innerHtml) {
+  const body = balanceHidden ? innerHtml.replace(/₦[\d,]+/g, "••••••") : innerHtml;
+  return '<button class="padis-take-btn" type="button" data-take aria-expanded="false">Padi\'s take ⌄</button>' +
+    '<div class="padis-take-panel hidden"><p class="an-obs" style="margin-top:10px">' + body + '</p></div>';
+}
+document.addEventListener("click", e => {
+  const btn = e.target.closest ? e.target.closest("[data-take]") : null;
+  if (!btn) return;
+  const panel = btn.nextElementSibling;
+  if (!panel || !panel.classList.contains("padis-take-panel")) return;
+  const open = panel.classList.toggle("hidden") === false;
+  btn.setAttribute("aria-expanded", String(open));
+  btn.textContent = open ? "Padi's take ⌃" : "Padi's take ⌄";
+});
+
 function escapeHtml(s) {
   return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -1855,9 +1874,9 @@ function diagnosisHtml() {
   let html = '<div class="diag-head">' +
     '<div class="diag-stat"><small>Average money in (AMI)</small><b>₦' + fmt(ami) + '</b><small>a month</small></div>' +
     '<div class="diag-stat"><small>Average money out (AME)</small><b>₦' + fmt(ame) + '</b><small>a month</small></div></div>';
-  html += '<p class="an-obs"><b>Padi\'s take:</b> ' + (gap >= 0
+  html += padisTakeHtml(gap >= 0
     ? "You live below what comes in — about ₦" + fmt(gap) + " a month ahead. The plan keeps it that way and turns the gap into saving."
-    : "You spend about ₦" + fmt(-gap) + " a month more than comes in. First goal: land just below your income — even breaking even is a win. Saving comes after.") + '</p>';
+    : "You spend about ₦" + fmt(-gap) + " a month more than comes in. First goal: land just below your income — even breaking even is a win. Saving comes after.");
   if (topCats.length) {
     html += '<p class="an-h">Where it goes</p>' + topCats.map(([c, a]) =>
       '<div class="an-row"><div><div class="an-what">' + (CAT_LABELS[c] || c) + '</div>' +
@@ -2376,7 +2395,7 @@ function renderGoalFormPreview() {
     yourContributionKobo: existing ? goalYourKobo(existing) : 0,
     finished: false };
   syncGoalPot(draft);
-  box.innerHTML = "<b>Padi's take:</b> " + escapeHtml(goalPlanText(draft));
+  box.innerHTML = padisTakeHtml(escapeHtml(goalPlanText(draft)));
 }
 function openGoalForm(id) {
   editingGoalId = id || null;
@@ -2902,9 +2921,9 @@ function renderSaveAlert() {
   const est = monthlyEstimates();
   if (est.avgMonthlyIn <= 0 || est.avgMonthlyOut <= est.avgMonthlyIn) { card.classList.add("hidden"); card.innerHTML = ""; return; }
   const shortfall = est.avgMonthlyOut - est.avgMonthlyIn;
-  card.innerHTML = "<b>Padi's take:</b> From what I can see, you spend about ₦" + fmt(est.avgMonthlyOut) +
+  card.innerHTML = padisTakeHtml("From what I can see, you spend about ₦" + fmt(est.avgMonthlyOut) +
     " a month and about ₦" + fmt(est.avgMonthlyIn) + " comes in — so more is going out than coming in, by about ₦" + fmt(shortfall) +
-    " a month. Is there money I can't see, like cash or another bank? Ask Padi to analyse your spending, or open Money trend on the Today page.";
+    " a month. Is there money I can't see, like cash or another bank? Ask Padi to analyse your spending, or open Money trend on the Today page.");
   card.classList.remove("hidden");
 }
 
@@ -2930,9 +2949,9 @@ function splitHtml() {
   html += "<div class=\"an-row\"><div><div class=\"an-what\">Rent</div><div class=\"an-sub\">From what repeats every month</div></div><div class=\"an-amt\">" + A(rent) + "</div></div>";
   html += "<div class=\"an-row\"><div><div class=\"an-what\">Bills</div><div class=\"an-sub\">From what repeats every month</div></div><div class=\"an-amt\">" + A(bills) + "</div></div>";
   html += "<div class=\"an-row\"><div><div class=\"an-what\">Left to spend</div><div class=\"an-sub\">Inside this month's target</div></div><div class=\"an-amt\">" + A(left) + "</div></div>";
-  html += "<p class=\"an-obs\"><b>Padi's take:</b> " + (left >= 0
+  html += padisTakeHtml(left >= 0
     ? "Once saving, rent and bills are covered, " + A(left) + " is yours for everything else this month."
-    : "Rent and bills alone pass your target. Something has to give — start with the bills you can change.") + "</p>";
+    : "Rent and bills alone pass your target. Something has to give — start with the bills you can change.");
   return html;
 }
 function renderSplit() {
@@ -3134,7 +3153,7 @@ function renderWeeklyReport(s) {
     '<div class="an-row"><div><div class="an-what">Your pace for a week</div></div><div class="an-amt">' + N(paceWeek) + '</div></div>' +
     (top ? '<div class="an-row"><div><div class="an-what">Most went on</div><div class="an-sub">' +
       escapeHtml(CAT_LABELS[top[0]] || top[0]) + '</div></div><div class="an-amt">' + N(top[1]) + '</div></div>' : '') +
-    '<p class="an-obs"><b>Padi\'s take:</b> ' + sentence + '</p>';
+    padisTakeHtml(sentence);
 }
 function renderMoreExtras() {
   const subs = document.getElementById("subsMoreCard");
@@ -3215,7 +3234,7 @@ function analyseSpending() {
     "<div class=\"an-row\"><div><div class=\"an-what\">About this much a day</div>" +
     "<div class=\"an-sub\">Not counting rent</div></div>" +
     "<div class=\"an-amt\">₦" + naira(s.dailyActual) + "</div></div>";
-  html += "<p class=\"an-obs\"><b>Padi's take:</b> " + obs + "</p>";
+  html += padisTakeHtml(obs);
   html += "<p style=\"margin-top:16px;text-align:right\"><button type=\"button\" class=\"linkbtn\" id=\"analysisClose\" style=\"text-decoration:none\">Close</button></p>";
   return html;
 }
@@ -3395,10 +3414,10 @@ function trendHtml() {
   const tr = trendDirection();
   if (tr) {
     const dir = tr.change > 0.10 ? "going up" : tr.change < -0.10 ? "coming down" : "about steady";
-    html += "<p class=\"an-obs\"><b>Padi's take:</b> Your spending is " + dir +
-      (dir === "about steady" ? ", not counting rent." : " — about " + Math.round(Math.abs(tr.change) * 100) + "% " + (tr.change > 0 ? "more" : "less") + " a day lately than before, not counting rent.") + "</p>";
+    html += padisTakeHtml("Your spending is " + dir +
+      (dir === "about steady" ? ", not counting rent." : " — about " + Math.round(Math.abs(tr.change) * 100) + "% " + (tr.change > 0 ? "more" : "less") + " a day lately than before, not counting rent."));
   } else {
-    html += "<p class=\"an-obs\"><b>Padi's take:</b> Not enough history yet to see which way your spending is heading.</p>";
+    html += padisTakeHtml("Not enough history yet to see which way your spending is heading.");
   }
   return html;
 }
@@ -3442,7 +3461,7 @@ function savingsPlanHtml() {
     } else {
       plan = "You are spending about ₦" + fmt(shortfall) + " a month more than comes in. First step: close that gap before saving anything — even ₦" + fmt(target / 2) + " a month aside is a win once you are breaking even.";
     }
-    html += "<p class=\"an-obs\"><b>Padi's take:</b> From what I can see, you spend about ₦" + fmt(avgOut) + " a month and about ₦" + fmt(avgIn) + " comes in — so more is going out than coming in. Is there money I can't see, like cash or another bank? Tell me and I can fix this.</p>";
+    html += padisTakeHtml("From what I can see, you spend about ₦" + fmt(avgOut) + " a month and about ₦" + fmt(avgIn) + " comes in — so more is going out than coming in. Is there money I can't see, like cash or another bank? Tell me and I can fix this.");
     html += "<p class=\"lede\">" + plan + "</p>";
     html += "<p class=\"lede\">10% is a starting point, not a law. Breaking even comes first — you cannot save money you don't have.</p>";
     return html;
@@ -3476,7 +3495,7 @@ function subscriptionsHtml() {
     yearly += perYear;
     html += "<div class=\"an-row\"><div><div class=\"an-what\">" + escapeHtml(capName(s.name)) + "</div><div class=\"an-sub\">Seen once — check if it repeats</div></div><div class=\"an-amt\">₦" + naira(s.amount) + " <span class=\"an-sub\">/ year ₦" + fmt(perYear) + "</span></div></div>";
   });
-  html += "<p class=\"an-obs\"><b>Padi's take:</b> Your subscriptions add up to about ₦" + fmt(yearly) + " a year. If you are not using one, cancelling it is the easiest money you will find.</p>";
+  html += padisTakeHtml("Your subscriptions add up to about ₦" + fmt(yearly) + " a year. If you are not using one, cancelling it is the easiest money you will find.");
   return html;
 }
 
