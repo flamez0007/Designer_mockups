@@ -398,6 +398,17 @@
   .goal-contributor span { color: #A9C6F5; }
   input[type="date"] { color-scheme: dark; }
   input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.75); }
+  .connect-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; margin: 22px 0 18px; }
+  .connect-fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg,#2E9BFF,#35D0A5); transition: width .45s ease; }
+  .connect-stage { display: flex; align-items: center; gap: 12px; padding: 11px 2px; color: #8FA8C8; font-size: 15px; transition: color .3s ease; }
+  .connect-stage .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); display: grid; place-items: center; font-size: 12px; flex: none; }
+  .connect-stage.active { color: #F2F7FF; font-weight: 600; }
+  .connect-stage.active .dot { border-color: #2E9BFF; animation: connectPulse 1s ease-in-out infinite; }
+  .connect-stage.done { color: #B9CFEA; }
+  .connect-stage.done .dot { background: #35D0A5; border-color: #35D0A5; color: #06281D; font-weight: 800; }
+  @keyframes connectPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+  .connect-learn { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; min-height: 34px; }
+  .connect-chip { background: rgba(46,155,255,.16); border: 1px solid rgba(46,155,255,.4); color: #DCEBFF; border-radius: 99px; padding: 7px 12px; font-size: 13px; animation: riseIn .35s ease both; }
   .survey-q { font-weight: 700; color: #F2F7FF; margin: 22px 0 4px; font-size: 16px; }
   .diag-head { display: flex; gap: 12px; margin: 16px 0; }
   .diag-stat { flex: 1; background: #10233F; border: 1px solid #1D3A66; border-radius: 16px; padding: 14px; }
@@ -723,6 +734,17 @@
       <div class="secure-note">When you connect, your bank asks you to log in in its own secure window. Padi never sees your password, and you can disconnect any time.</div>
       <button class="btn" id="bankConnectBtn" disabled>Connect</button>
       <p class="switch hidden" id="bankBackWrap"><button class="linkbtn" id="bankBack">Back to Today</button></p>
+    </div>
+
+    <!-- Connecting banks + Padi learning -->
+    <div id="stepConnecting" class="onb-form hidden">
+      <div class="wordmark">Spend Padi</div>
+      <h2 id="connectTitle">Connecting your banks</h2>
+      <p class="lede" id="connectSub">Secure, read-only. Padi never sees your password.</p>
+      <div class="connect-bar"><div class="connect-fill" id="connectFill"></div></div>
+      <div id="connectStages"></div>
+      <div id="connectLearn" class="connect-learn"></div>
+      <p class="switch"><button class="linkbtn" id="connectSkip">Tap to continue</button></p>
     </div>
 
   </div>
@@ -1557,6 +1579,192 @@ function seedSalaryTxns(salaryKobo, paydayDay) {
     : a.date < b.date ? -1 : 1);
   return txns;
 }
+
+// ---- Money histories, shaped by how money comes in ----
+// The survey asks how money arrives, and the history Padi reads matches
+// that life: steady salary, swinging shop sales, lumpy gig payments, or a
+// salary with side income. In every case a little more goes out than comes
+// in on average, so the diagnosis has a real problem to work on and the
+// first plan is break-even. Amounts below are naira; stored as kobo.
+function rng32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const SPEND_NARRATIONS = {
+  groceries: ["Shoprite — groceries", "Mile 12 market — foodstuff", "Supermarket — groceries", "Market — groceries", "Spar — groceries", "Oyingbo market — foodstuff"],
+  food: ["Chicken Republic — food", "Food delivery — lunch", "Food delivery — dinner", "Mr Bigg's — food", "Suya spot — dinner", "The Place — lunch"],
+  transport: ["TotalEnergies — fuel", "BRT bus — transport", "Bolt — transport", "NNPC — fuel", "Uber — transport", "Bus fare — transport"],
+  family: ["Transfer to Mum", "Transfer to brother", "Transfer to sister", "Family support — transfer"],
+  fun: ["Cinema with friends", "Concert ticket", "Games night — snacks", "Beach day — gate fee"],
+  other: ["Balogun market — clothes", "Barbing salon — haircut", "Pharmacy — essentials", "Phone accessories", "Household items — market", "Tailor — sewing"],
+  work: ["Supplier — new stock", "Wholesaler — restock", "Market run — goods for shop", "Supplier — fabric stock", "Distributor — drinks stock"]
+};
+const PERSONAS = {
+  salary: {
+    seed: 112358, endBalance: 118000,
+    salary: { amount: 350000, day: 25, name: "Salary — ALPHA LTD" },
+    fixed: [
+      { day: 1, name: "Rent — landlord", amount: 120000, cat: "rent" },
+      { day: 30, name: "DSTV subscription", amount: 12000, cat: "bills" },
+      { day: 3, name: "MTN — data bundle", amount: 10000, cat: "data" }
+    ],
+    incomeMonths: null, incomeStyle: null,
+    variableMonths: [110000, 228000, 242000, 235000, 248000, 230000, 65000],
+    shares: { groceries: 0.30, transport: 0.17, food: 0.13, family: 0.11, fun: 0.06, other: 0.23 }
+  },
+  business: {
+    seed: 271828, endBalance: 152000,
+    salary: null,
+    fixed: [
+      { day: 1, name: "Rent — landlord", amount: 120000, cat: "rent" },
+      { day: 30, name: "GOtv subscription", amount: 9500, cat: "bills" },
+      { day: 3, name: "MTN — data bundle", amount: 15000, cat: "data" }
+    ],
+    incomeMonths: [260000, 540000, 625000, 485000, 695000, 605000, 265000],
+    incomeStyle: "sales",
+    variableMonths: [230000, 460000, 500000, 435000, 530000, 480000, 145000],
+    shares: { work: 0.52, groceries: 0.13, transport: 0.12, food: 0.07, family: 0.06, other: 0.10 }
+  },
+  gigs: {
+    seed: 314159, endBalance: 165000,
+    salary: null,
+    fixed: [
+      { day: 1, name: "Rent — landlord", amount: 90000, cat: "rent" },
+      { day: 30, name: "DSTV subscription", amount: 12000, cat: "bills" },
+      { day: 3, name: "MTN — data bundle", amount: 10000, cat: "data" },
+      { day: 15, name: "Netflix subscription", amount: 4500, cat: "bills" }
+    ],
+    incomeMonths: [140000, 210000, 430000, 185000, 430000, 275000, 135000],
+    incomeStyle: "gigs",
+    variableMonths: [95000, 200000, 225000, 190000, 240000, 210000, 55000],
+    shares: { groceries: 0.28, transport: 0.16, food: 0.14, family: 0.08, fun: 0.08, other: 0.26 }
+  },
+  mix: {
+    seed: 161803, endBalance: 128000,
+    salary: { amount: 280000, day: 25, name: "Salary — CEDARPOINT LTD" },
+    fixed: [
+      { day: 1, name: "Rent — landlord", amount: 120000, cat: "rent" },
+      { day: 30, name: "DSTV subscription", amount: 12000, cat: "bills" },
+      { day: 3, name: "MTN — data bundle", amount: 10000, cat: "data" },
+      { day: 18, name: "Spotify subscription", amount: 1300, cat: "bills" }
+    ],
+    incomeMonths: [55000, 75000, 125000, 90000, 145000, 100000, 50000],
+    incomeStyle: "side",
+    variableMonths: [100000, 265000, 285000, 270000, 295000, 275000, 75000],
+    shares: { groceries: 0.29, transport: 0.17, food: 0.13, family: 0.10, fun: 0.07, other: 0.24 }
+  }
+};
+const INCOME_NARRATIONS = {
+  sales: ["Sales — POS transfer", "Customer transfer — shop sales", "Sales — bank transfer", "Sales — POS settlement"],
+  gigs: ["Client payment — brand design", "Invoice paid — website work", "Client payment — video edit", "Retainer — social media", "Invoice paid — logo and flyer", "Client payment — photoshoot"],
+  side: ["Weekend gig — event cover", "Freelance — flyer design", "Side job — tutoring", "Freelance — product photos"]
+};
+function personaTxns(kind) {
+  const spec = PERSONAS[kind] || PERSONAS.salary;
+  const rnd = rng32(spec.seed);
+  const start = new Date(today.getFullYear(), today.getMonth() - 6, today.getDate() + 1);
+  const txns = [];
+  const push = (date, narration, nairaAmt, type, category) => {
+    if (date < start || date > today || !(nairaAmt > 0)) return;
+    txns.push(decorateSeedTxn({
+      date: isoDate(date), narration,
+      amount: Math.round(nairaAmt) * 100, type, category
+    }));
+  };
+  // Split a month total into believable pieces that add up exactly.
+  const splitTotal = (total, count) => {
+    const weights = Array.from({ length: count }, () => 0.55 + rnd() * 1.1);
+    const wSum = weights.reduce((a, b) => a + b, 0);
+    const parts = weights.map(w => Math.max(500, Math.round(total * w / wSum / 100) * 100));
+    parts[parts.length - 1] += total - parts.reduce((a, b) => a + b, 0);
+    if (parts[parts.length - 1] < 500) parts[parts.length - 1] = 500;
+    return parts;
+  };
+  for (let off = -6; off <= 0; off++) {
+    const idx = off + 6;
+    const first = new Date(today.getFullYear(), today.getMonth() + off, 1);
+    const monthEnd = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const rangeStart = off === -6 ? start.getDate() : 1;
+    const rangeEnd = off === 0 ? today.getDate() : monthEnd;
+    const randDay = () => rangeStart + Math.floor(rnd() * Math.max(1, rangeEnd - rangeStart + 1));
+    const randDayEarly = () => rangeStart + Math.floor(rnd() * Math.max(1, Math.floor((rangeEnd - rangeStart + 1) * 0.62)));
+    const randDayLate = () => {
+      const lo = rangeStart + Math.floor((rangeEnd - rangeStart + 1) * 0.3);
+      return lo + Math.floor(rnd() * Math.max(1, rangeEnd - lo + 1));
+    };
+    const dateOf = day => new Date(first.getFullYear(), first.getMonth(), Math.min(day, monthEnd));
+
+    // Fixed monthly costs.
+    spec.fixed.forEach(f => push(dateOf(f.day), f.name, f.amount, "debit", f.cat));
+    // Salary, where there is one.
+    if (spec.salary) push(dateOf(spec.salary.day), spec.salary.name, spec.salary.amount, "credit", "salary");
+    // Other money in, shaped by the work.
+    if (spec.incomeMonths && spec.incomeMonths[idx] > 0) {
+      const total = spec.incomeMonths[idx];
+      const count = spec.incomeStyle === "sales"
+        ? Math.min(24, Math.max(10, Math.round(total / 32000)))
+        : spec.incomeStyle === "gigs"
+          ? (total < 150000 ? 1 + Math.floor(rnd() * 2) : 2 + Math.floor(rnd() * 3))
+          : 2 + Math.floor(rnd() * 2);
+      const pool = INCOME_NARRATIONS[spec.incomeStyle];
+      const cat = spec.incomeStyle === "sales" ? "sales" : "work";
+      splitTotal(total, count).forEach((amt, i) =>
+        push(dateOf(randDayEarly()), pool[Math.floor(rnd() * pool.length)], amt, "credit", cat));
+    }
+    // Everyday spending for the month, by category.
+    const varTotal = spec.variableMonths[idx];
+    Object.keys(spec.shares).forEach(cat => {
+      const catTotal = Math.round(varTotal * spec.shares[cat] / 100) * 100;
+      if (catTotal <= 0) return;
+      const pool = SPEND_NARRATIONS[cat] || SPEND_NARRATIONS.other;
+      if (cat === "family" && (kind === "salary" || kind === "mix") && off !== 0) {
+        // Mum gets her transfer every month, soon after money lands.
+        push(dateOf(Math.max(rangeStart, Math.min(26, rangeEnd))), "Transfer to Mum", 20000, "debit", "family");
+        const rest = catTotal - 20000;
+        if (rest > 1000) splitTotal(rest, 1 + Math.floor(rnd() * 2)).forEach(amt =>
+          push(dateOf(randDay()), pool[1 + Math.floor(rnd() * (pool.length - 1))], amt, "debit", cat));
+        return;
+      }
+      const itemSize = { groceries: 16000, food: 6500, transport: 9000, family: 12000, fun: 7000, other: 14000, work: 65000 }[cat] || 10000;
+      const count = Math.max(1, Math.min(16, Math.round(catTotal / itemSize)));
+      splitTotal(catTotal, count).forEach(amt =>
+        push(dateOf(cat === "work" ? randDayLate() : randDay()), pool[Math.floor(rnd() * pool.length)], amt, "debit", cat));
+    });
+  }
+  // Recent days should look lived in.
+  const recent = txns.filter(t => t.type === "debit" && t.category !== "rent")
+    .sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 2);
+  recent.forEach((t, i) => {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i - 1);
+    if (d.getMonth() === today.getMonth()) { t.date = isoDate(d); t.time = seedTimeFor(t); }
+  });
+  // Money that was already saved before this history begins. Spending has
+  // been eating into it — that is the story the diagnosis tells.
+  const net = txns.reduce((a, t) => a + (t.type === "credit" ? t.amount : -t.amount), 0) / 100;
+  const opening = spec.endBalance - net;
+  if (opening > 0) {
+    txns.push(decorateSeedTxn({
+      date: isoDate(start), time: "08:00", narration: "Transfer from savings pocket",
+      amount: Math.round(opening) * 100, type: "credit", category: "savings"
+    }));
+  }
+  txns.sort((a, b) => a.date === b.date
+    ? String(a.time || "").localeCompare(String(b.time || ""))
+    : a.date < b.date ? -1 : 1);
+  return txns;
+}
+function applyPersona(kind) {
+  transactions = personaTxns(kind);
+  LS.set("txns", transactions);
+  banks = splitAcrossBanks(["GTBank", "Kuda"], compute().balance);
+  LS.set("banks", banks);
+}
+
 let transactions = LS.get("txns", null);
 if (!transactions || !transactions.length) { transactions = seedSalaryTxns(SALARY_KOBO, PAYDAY); LS.set("txns", transactions); }
 let chat = LS.get("chat", []);
@@ -1855,7 +2063,7 @@ const EYE_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" str
 
 // ---- Views ----
 function showStep(id) {
-  ["stepWelcome", "stepSignup", "stepLogin", "stepSurvey", "stepBank", "stepDiagnosis", "stepPlan"].forEach(s =>
+  ["stepWelcome", "stepSignup", "stepLogin", "stepSurvey", "stepBank", "stepConnecting", "stepDiagnosis", "stepPlan"].forEach(s =>
     document.getElementById(s).classList.toggle("hidden", s !== id));
 }
 function showOnboarding(step) {
@@ -1960,11 +2168,15 @@ function diagnosisHtml() {
     .sort((a, b) => b.amount - a.amount);
   const runwayDays = ame > 0 ? Math.max(0, s.freeAfterReserve) / 100 / (ame / 30) : 0;
   let html = '<div class="diag-head">' +
-    '<div class="diag-stat"><small>Average money in (AMI)</small><b>₦' + fmt(ami) + '</b><small>a month</small></div>' +
-    '<div class="diag-stat"><small>Average money out (AME)</small><b>₦' + fmt(ame) + '</b><small>a month</small></div></div>';
+    '<div class="diag-stat"><small>Average money in</small><b>₦' + fmt(ami) + '</b><small>a month</small></div>' +
+    '<div class="diag-stat"><small>Average money out</small><b>₦' + fmt(ame) + '</b><small>a month</small></div></div>';
+  const leak = topCats.find(([c]) => c !== "rent");
   html += padisTakeHtml(gap >= 0
     ? "You live below what comes in — about ₦" + fmt(gap) + " a month ahead. The plan keeps it that way and turns the gap into saving."
-    : "You spend about ₦" + fmt(-gap) + " a month more than comes in. First goal: land just below your income — even breaking even is a win. Saving comes after.");
+    : "You spend about ₦" + fmt(-gap) + " a month more than comes in" +
+      (leak ? ", and the biggest leak after rent is " + (CAT_LABELS[leak[0]] || leak[0]).toLowerCase() +
+        " at about ₦" + fmt(leak[1] / 100 / Math.max(1, est.daysCovered) * 30) + " a month" : "") +
+      ". First goal: land just below your income — even breaking even is a win. Saving comes after.");
   if (topCats.length) {
     html += '<p class="an-h">Where it goes</p>' + topCats.map(([c, a]) =>
       '<div class="an-row"><div><div class="an-what">' + (CAT_LABELS[c] || c) + '</div>' +
@@ -2015,7 +2227,7 @@ function renderPlanStep() {
     : "Choose how much to save. Padi sets your monthly spend target below your income by that much.";
   let html = '<div class="diag-head">' +
     '<div class="diag-stat"><small>Average money in</small><b>₦' + fmt(ami) + '</b><small>a month</small></div>' +
-    '<div class="diag-stat"><small>Spend target (AMS)</small><b>₦' + fmt(ams) + '</b><small>a month</small></div></div>';
+    '<div class="diag-stat"><small>Spend target</small><b>₦' + fmt(ams) + '</b><small>a month</small></div></div>';
   if (!s.breakEven) {
     html += '<p class="survey-q">Save how much of what comes in?</p><div class="chips">' +
       [0, 5, 10, 15, 20].map(pct =>
@@ -4361,6 +4573,8 @@ document.getElementById("liBtn").addEventListener("click", () => {
 document.getElementById("surveyBtn").addEventListener("click", () => {
   plan.survey = Object.assign({}, surveyAnswers);
   savePlan();
+  // The history Padi reads matches how money comes to this person.
+  applyPersona(plan.survey.income || "salary");
   openBankStep("connect");
 });
 document.getElementById("diagnosisBtn").addEventListener("click", () => openPlanStep("setup"));
@@ -4410,15 +4624,103 @@ function buildBankList() {
     list.appendChild(btn);
   });
 }
+// ---- Connecting banks: Padi reads and learns, in the open ----
+let connectTimers = [];
+function runConnectingSequence(names, done) {
+  showOnboarding("stepConnecting");
+  const title = document.getElementById("connectTitle");
+  const sub = document.getElementById("connectSub");
+  const fill = document.getElementById("connectFill");
+  const stagesEl = document.getElementById("connectStages");
+  const learnEl = document.getElementById("connectLearn");
+  const calm = !motionOK();
+  const stages = names.map(n => ({ label: "Connecting to " + n, ms: calm ? 320 : 850 }));
+  stages.push({ label: "Reading your last 6 months", ms: calm ? 420 : 1750, count: true });
+  stages.push({ label: "Padi is learning your patterns", ms: calm ? 420 : 1550, learn: true });
+  stagesEl.innerHTML = stages.map((s, i) =>
+    '<div class="connect-stage" data-stage="' + i + '"><span class="dot"></span><span>' +
+    escapeHtml(s.label) + (s.count ? ' — <b id="connectCount">0</b> transactions' : "") + "</span></div>").join("");
+  learnEl.innerHTML = "";
+  fill.style.width = "0%";
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    connectTimers.forEach(clearTimeout);
+    connectTimers = [];
+    fill.style.width = "100%";
+    done();
+  };
+  document.getElementById("connectSkip").onclick = finish;
+  document.getElementById("stepConnecting").onclick = finish;
+  const totalMs = stages.reduce((a, s) => a + s.ms, 0);
+  let elapsed = 0;
+  stages.forEach((stage, i) => {
+    connectTimers.push(setTimeout(() => {
+      title.textContent = stage.label + "…";
+      sub.textContent = stage.count
+        ? "Every account together — miss one bank and the answers would lie."
+        : stage.learn
+          ? "Averages, rhythms and the bills that repeat."
+          : "Secure, read-only. Padi never sees your password.";
+      stagesEl.querySelectorAll(".connect-stage").forEach((el, j) => {
+        el.classList.toggle("active", j === i);
+        el.classList.toggle("done", j < i);
+        el.querySelector(".dot").textContent = j < i ? "✓" : "";
+      });
+      fill.style.width = Math.round(elapsed / totalMs * 100) + "%";
+      if (stage.count) {
+        const countEl = document.getElementById("connectCount");
+        const target = transactions.length;
+        const t0 = performance.now();
+        const tick = now => {
+          if (finished || !countEl.isConnected) return;
+          const t = Math.min(1, (now - t0) / (stage.ms * 0.92));
+          countEl.textContent = Math.round(target * (1 - Math.pow(1 - t, 2)));
+          if (t < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+      if (stage.learn) {
+        const s = compute();
+        const byCat = {};
+        window6().forEach(t => {
+          if (t.type === "debit" && !isOwnTransfer(t) && t.category !== "rent")
+            byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+        });
+        const top = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const chips = [
+          "About ₦" + fmt(s.amiKobo / 100) + " in a month",
+          "About ₦" + fmt(s.ameKobo / 100) + " out a month"
+        ].concat(top.map(([c]) => (CAT_LABELS[c] || c) + " is a big one"));
+        chips.forEach((chip, ci) => {
+          connectTimers.push(setTimeout(() => {
+            if (finished) return;
+            const el = document.createElement("span");
+            el.className = "connect-chip";
+            el.textContent = chip;
+            learnEl.appendChild(el);
+          }, calm ? ci * 60 : ci * 260));
+        });
+      }
+    }, elapsed));
+    elapsed += stage.ms;
+  });
+  connectTimers.push(setTimeout(finish, totalMs + 250));
+}
 document.getElementById("bankConnectBtn").addEventListener("click", () => {
   if (!selectedBanks.length) return;
   if (bankMode === "add") {
     selectedBanks.forEach(n => { if (!banks.some(x => x.name === n)) banks.push({ name: n, balanceKobo: 0 }); });
   } else {
     banks = splitAcrossBanks(selectedBanks, compute().balance);
+    // History labels follow the banks actually connected.
+    const first = selectedBanks[0], second = selectedBanks[1] || first;
+    transactions.forEach(t => { t.bank = t.bank === "Kuda" ? second : first; });
+    LS.set("txns", transactions);
   }
   LS.set("banks", banks);
-  if (onboardingFlow && bankMode === "connect") openDiagnosisStep();
+  if (onboardingFlow && bankMode === "connect") runConnectingSequence(selectedBanks.slice(), openDiagnosisStep);
   else showApp("today");
 });
 document.getElementById("bankBack").addEventListener("click", () => showApp("today"));
