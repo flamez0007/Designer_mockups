@@ -3871,11 +3871,74 @@ function padiReply(text) {
 // Any proxy error, timeout or offline moment falls back to padiReply, so
 // chat never breaks.
 const PADI_AI_PROXY_URL = "https://spend-padi-proxy-flamez0007.vercel.app/api/chat";
-const PADI_AI_TIMEOUT_MS = 20000;
+const PADI_AI_TIMEOUT_MS = 50000;
 
 function padiSnapshot() {
+  // Padi sees the user's full money picture, not just the pace: every
+  // figure below is computed live from the same state the screens show,
+  // so chat answers always agree with the app. The proxy whitelists and
+  // type-checks every field before it reaches the model.
   const s = compute();
   const ngn = kobo => Math.round(kobo / 100);
+  const est = monthlyEstimates();
+  const ami = s.amiKobo / 100, ams = s.amsKobo / 100;
+
+  // Spending by category this month + money in/out totals.
+  const byCat = {};
+  let moneyIn = 0, moneyOut = 0;
+  windowTxns().forEach(t => {
+    if (t.type === "credit") moneyIn += t.amount;
+    else {
+      moneyOut += t.amount;
+      byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+    }
+  });
+  const categories = Object.entries(byCat)
+    .sort((a, b) => b[1] - a[1]).slice(0, 10)
+    .map(([c, a]) => ({ name: CAT_LABELS[c] || c, amount: ngn(a) }));
+
+  // Last 7 days, same window as the Weekly report card.
+  const weekAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+  let spentWeek = 0;
+  const weekCat = {};
+  transactions.forEach(t => {
+    if (t.type !== "debit" || isOwnTransfer(t)) return;
+    const d = new Date(t.date + "T00:00:00");
+    if (d < weekAgo || d > today) return;
+    spentWeek += t.amount;
+    weekCat[t.category] = (weekCat[t.category] || 0) + t.amount;
+  });
+  const weekTop = Object.entries(weekCat).sort((a, b) => b[1] - a[1])[0];
+
+  // Subscriptions Padi has spotted, same source as the More card.
+  const subs = findSubscriptions();
+  const subscriptions = subs.monthly.concat(subs.seenOnce).slice(0, 10).map(x => ({
+    name: capName(x.name),
+    amount: ngn(x.amount),
+    cadence: subs.monthly.includes(x) ? "monthly" : "seen once"
+  }));
+
+  // Recent transactions, newest first, own-account moves left out.
+  const recent = transactions
+    .filter(t => !isOwnTransfer(t) && new Date(t.date + "T00:00:00") <= today)
+    .slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 15)
+    .map(t => ({
+      date: new Date(t.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
+      label: String(t.narration || "").slice(0, 60),
+      category: CAT_LABELS[t.category] || t.category || "Other",
+      amount: ngn(t.amount),
+      direction: t.type === "credit" ? "in" : "out",
+      bank: t.bank || ""
+    }));
+
+  // Survey answers in plain words, only the ones on record.
+  const surveyLabel = (key, value) => {
+    const item = SURVEY.find(x => x.key === key);
+    const opt = item && item.options.find(o => o[0] === value);
+    return opt ? opt[1] : "";
+  };
+  const sv = plan.survey || {};
+
   return {
     name: firstName(),
     balance: ngn(s.balance),
@@ -3892,6 +3955,28 @@ function padiSnapshot() {
     savingMarginPct: s.marginPct,
     breakEven: !!s.breakEven,
     cashOften: !!(plan.survey && plan.survey.cash === "lot"),
+    actualDailySpend: ngn(s.dailyActual),
+    moneyInThisMonth: ngn(moneyIn),
+    moneyOutThisMonth: ngn(moneyOut),
+    categoriesThisMonth: categories,
+    spentLast7Days: ngn(spentWeek),
+    topCategoryLast7Days: weekTop
+      ? { name: CAT_LABELS[weekTop[0]] || weekTop[0], amount: ngn(weekTop[1]) }
+      : null,
+    incomeSplit: ami > 0 ? {
+      savings: Math.round(ami - ams),
+      rent: Math.round(est.rentMonthly),
+      bills: Math.round(est.billsMonthly),
+      leftToSpend: Math.round(ams - est.rentMonthly - est.billsMonthly)
+    } : null,
+    subscriptions: subscriptions,
+    recentTransactions: recent,
+    survey: {
+      incomeType: surveyLabel("income", sv.income),
+      workingTowards: surveyLabel("goal", sv.goal),
+      biggestHeadache: surveyLabel("headache", sv.headache),
+      cashUse: surveyLabel("cash", sv.cash)
+    },
     reserves: s.reserves.map(r => ({
       name: r.name,
       amount: ngn(r.amountKobo),
