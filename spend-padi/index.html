@@ -409,6 +409,14 @@
   @keyframes connectPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
   .connect-learn { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; min-height: 34px; }
   .connect-chip { background: rgba(46,155,255,.16); border: 1px solid rgba(46,155,255,.4); color: #DCEBFF; border-radius: 99px; padding: 7px 12px; font-size: 13px; animation: riseIn .35s ease both; }
+  .btn-ghost { background: transparent; border: 1px solid rgba(90,169,255,.45); color: #D7E4FA; margin-top: 12px; }
+  .bank-auth-card { background: #0D1E38; border: 1px solid #1D3A66; border-radius: 18px; padding: 20px; margin: 18px 0; }
+  .bank-auth-card .bank-name { font-size: 20px; font-weight: 800; color: #F2F7FF; }
+  .bank-auth-card .bank-sub { color: #8EA6CC; font-size: 14px; margin-top: 6px; line-height: 1.5; }
+  .perm-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 2px; border-bottom: 1px solid rgba(255,255,255,.07); color: #D7E4FA; font-size: 15px; line-height: 1.45; }
+  .perm-row:last-child { border-bottom: none; }
+  .perm-row .tick { flex: none; width: 22px; height: 22px; border-radius: 50%; background: rgba(53,208,165,.18); color: #35D0A5; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+  .perm-row small { display: block; color: #8EA6CC; font-size: 13px; margin-top: 2px; }
   .survey-q { font-weight: 700; color: #F2F7FF; margin: 22px 0 4px; font-size: 16px; }
   .diag-head { display: flex; gap: 12px; margin: 16px 0; }
   .diag-stat { flex: 1; background: #10233F; border: 1px solid #1D3A66; border-radius: 16px; padding: 14px; }
@@ -722,6 +730,7 @@
       <p class="lede" id="planLede"></p>
       <div id="planContent"></div>
       <button class="btn" id="planBtn">Start my plan</button>
+      <button class="btn btn-ghost hidden" id="planSkipBtn">Skip</button>
       <p class="switch hidden" id="planBackWrap"><button class="linkbtn" id="planBack">Back to Today</button></p>
     </div>
 
@@ -731,9 +740,16 @@
       <h2 id="bankStepTitle">Connect your banks</h2>
       <p class="lede" id="bankStepLede">Pick one or more — your money is added together.</p>
       <div id="bankList"></div>
+      <p class="lede hidden" id="bankNudge"></p>
       <div class="secure-note">When you connect, your bank asks you to log in in its own secure window. Padi never sees your password, and you can disconnect any time.</div>
       <button class="btn" id="bankConnectBtn" disabled>Connect</button>
       <p class="switch hidden" id="bankBackWrap"><button class="linkbtn" id="bankBack">Back to Today</button></p>
+    </div>
+
+    <!-- Bank sign-in + permission -->
+    <div id="stepBankAuth" class="onb-form hidden">
+      <div class="wordmark">Spend Padi</div>
+      <div id="bankAuthContent"></div>
     </div>
 
     <!-- Connecting banks + Padi learning -->
@@ -1713,8 +1729,24 @@ function personaTxns(kind) {
           : 2 + Math.floor(rnd() * 2);
       const pool = INCOME_NARRATIONS[spec.incomeStyle];
       const cat = spec.incomeStyle === "sales" ? "sales" : "work";
-      splitTotal(total, count).forEach((amt, i) =>
-        push(dateOf(randDayEarly()), pool[Math.floor(rnd() * pool.length)], amt, "credit", cat));
+      const pieces = splitTotal(total, count);
+      pieces.forEach((amt, i) => {
+        let day;
+        if (off === 0 && spec.incomeStyle !== "side") {
+          // Money keeps landing right up to yesterday — a trader or gig
+          // worker does not go five December days with nothing coming in.
+          const lastDay = Math.max(rangeStart, today.getDate() - (spec.incomeStyle === "gigs" ? 2 : 1));
+          day = i === pieces.length - 1 ? lastDay
+            : rangeStart + Math.floor(rnd() * Math.max(1, lastDay - rangeStart + 1));
+        } else if (off === 0) {
+          const lastDay = Math.max(rangeStart, today.getDate() - 1);
+          day = i === pieces.length - 1 ? lastDay
+            : rangeStart + Math.floor(rnd() * Math.max(1, lastDay - rangeStart + 1));
+        } else {
+          day = randDayEarly();
+        }
+        push(dateOf(day), pool[Math.floor(rnd() * pool.length)], amt, "credit", cat);
+      });
     }
     // Everyday spending for the month, by category.
     const varTotal = spec.variableMonths[idx];
@@ -2063,7 +2095,7 @@ const EYE_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" str
 
 // ---- Views ----
 function showStep(id) {
-  ["stepWelcome", "stepSignup", "stepLogin", "stepSurvey", "stepBank", "stepConnecting", "stepDiagnosis", "stepPlan"].forEach(s =>
+  ["stepWelcome", "stepSignup", "stepLogin", "stepSurvey", "stepBank", "stepBankAuth", "stepConnecting", "stepDiagnosis", "stepPlan"].forEach(s =>
     document.getElementById(s).classList.toggle("hidden", s !== id));
 }
 function showOnboarding(step) {
@@ -2099,9 +2131,33 @@ function switchTab(tab) {
     setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50);
   }
 }
+let approvedBanks = [];
+function surveyBankCount() {
+  const a = plan.survey.accounts;
+  return a === "3+" ? 3 : a === "2" ? 2 : a === "1" ? 1 : 2;
+}
+function updateBankStepUI() {
+  const cbtn = document.getElementById("bankConnectBtn");
+  cbtn.disabled = selectedBanks.length === 0;
+  cbtn.textContent = bankMode === "add"
+    ? "Add " + selectedBanks.length + (selectedBanks.length === 1 ? " bank" : " banks")
+    : "Connect " + selectedBanks.length + (selectedBanks.length === 1 ? " bank" : " banks");
+  const nudge = document.getElementById("bankNudge");
+  const want = surveyBankCount();
+  if (bankMode === "connect" && selectedBanks.length > 0 && selectedBanks.length < want) {
+    nudge.textContent = "You said you use " + (plan.survey.accounts === "3+" ? "3 or more" : want) +
+      " accounts. Connect them all if you can — miss one bank and Padi's numbers would lie. You can still continue with " +
+      selectedBanks.length + ".";
+    nudge.classList.remove("hidden");
+  } else {
+    nudge.classList.add("hidden");
+  }
+}
 function openBankStep(mode) {
   bankMode = mode || "connect";
-  selectedBanks = bankMode === "add" ? [] : banks.map(b => b.name);
+  approvedBanks = [];
+  selectedBanks = bankMode === "add" ? []
+    : ["GTBank", "Kuda", "Zenith"].slice(0, surveyBankCount());
   document.getElementById("bankStepTitle").textContent = bankMode === "add" ? "Add a bank" : "Connect your banks";
   document.getElementById("bankStepLede").textContent = bankMode === "add"
     ? "Pick a bank to add. New banks start empty."
@@ -2110,9 +2166,7 @@ function openBankStep(mode) {
       : "Connect all the banks you use — Padi's numbers are only true if it can see every one.";
   document.getElementById("bankBackWrap").classList.toggle("hidden", bankMode !== "add");
   buildBankList();
-  const btn = document.getElementById("bankConnectBtn");
-  btn.disabled = selectedBanks.length === 0;
-  btn.textContent = bankMode === "add" ? "Add bank" : "Connect " + selectedBanks.length + (selectedBanks.length === 1 ? " bank" : " banks");
+  updateBankStepUI();
   showOnboarding("stepBank");
 }
 // ---- Onboarding: survey -> connect banks -> diagnosis -> plan ----
@@ -2148,6 +2202,14 @@ function openSurveyStep(keepAnswers) {
     !SURVEY.every(item => surveyAnswers[item.key]);
   showOnboarding("stepSurvey");
 }
+function rhythmLine(moneyIn) {
+  const kind = plan.survey.income || "salary";
+  if (kind === "business") return "Money lands through the month as sales come in — good days and slow days. ";
+  if (kind === "gigs") return "Money lands in lumps when clients pay — some weeks dry, then a payment lands. ";
+  if (kind === "mix") return "Salary lands around the 25th, with side money coming in through the month. ";
+  return moneyIn ? "Money lands around the " + ordinal(new Date(moneyIn.lastDate + "T00:00:00").getDate()) + " each month. "
+    : "Money comes in through the month. ";
+}
 function diagnosisHtml() {
   const s = compute();
   const est = monthlyEstimates();
@@ -2170,11 +2232,13 @@ function diagnosisHtml() {
   let html = '<div class="diag-head">' +
     '<div class="diag-stat"><small>Average money in</small><b>₦' + fmt(ami) + '</b><small>a month</small></div>' +
     '<div class="diag-stat"><small>Average money out</small><b>₦' + fmt(ame) + '</b><small>a month</small></div></div>';
-  const leak = topCats.find(([c]) => c !== "rent");
+  // The leak is everyday spending Padi can help trim — never rent, bills,
+  // or the stock a trader must buy to make sales.
+  const leak = topCats.find(([c]) => !["rent", "work", "bills", "data", "salary", "sales"].includes(c));
   html += padisTakeHtml(gap >= 0
     ? "You live below what comes in — about ₦" + fmt(gap) + " a month ahead. The plan keeps it that way and turns the gap into saving."
     : "You spend about ₦" + fmt(-gap) + " a month more than comes in" +
-      (leak ? ", and the biggest leak after rent is " + (CAT_LABELS[leak[0]] || leak[0]).toLowerCase() +
+      (leak ? ", and the biggest everyday leak is " + (CAT_LABELS[leak[0]] || leak[0]).toLowerCase() +
         " at about ₦" + fmt(leak[1] / 100 / Math.max(1, est.daysCovered) * 30) + " a month" : "") +
       ". First goal: land just below your income — even breaking even is a win. Saving comes after.");
   if (topCats.length) {
@@ -2188,7 +2252,7 @@ function diagnosisHtml() {
       ' — about ₦' + fmt(subsMonthly) + ' a month, ₦' + fmt(subsMonthly * 12) + ' a year.</p>';
   }
   html += '<p class="an-h">Your rhythm</p><p class="lede">' +
-    (moneyIn ? "Money lands around the " + ordinal(new Date(moneyIn.lastDate + "T00:00:00").getDate()) + " each month. " : "Money comes in through the month. ") +
+    rhythmLine(moneyIn) +
     (bigBills.length ? "Big bills: " + bigBills.map(r =>
       escapeHtml(capName(r.name)) + " ₦" + naira(r.amount) + " around the " +
       ordinal(new Date(r.lastDate + "T00:00:00").getDate())).join(" · ") + "." : "") + '</p>';
@@ -2246,7 +2310,7 @@ function renderPlanStep() {
       '<span><b>' + escapeHtml(g.name) + '</b><div class="opt-sub">Target ₦' + fmt(g.target) +
       ' — Padi tracks it from your savings transfers.</div></span>' +
       '<span class="tick">' + (planGoalChoice ? "✓" : "") + '</span></button>' +
-      '<p class="lede">Tap to skip it. You can add goals any time.</p>';
+      '<p class="lede">You can add goals any time.</p>';
   }
   document.getElementById("planContent").innerHTML = html;
   document.querySelectorAll("[data-margin]").forEach(btn => {
@@ -2256,6 +2320,7 @@ function renderPlanStep() {
   if (toggle) toggle.addEventListener("click", () => { planGoalChoice = !planGoalChoice; renderPlanStep(); });
   document.getElementById("planBtn").textContent = planMode === "change" ? "Save my plan" : "Start my plan";
   document.getElementById("planBackWrap").classList.toggle("hidden", planMode !== "change");
+  document.getElementById("planSkipBtn").classList.toggle("hidden", planMode !== "setup");
 }
 function openPlanStep(mode) {
   planMode = mode || "setup";
@@ -4038,6 +4103,10 @@ function padiReply(text) {
   if (hasAny(t, [" payday ", " get paid ", " salary day ", " when does money ", " money land "])) {
     const rec = findRecurring();
     const moneyIn = rec.monthly.filter(r => r.type === "credit").sort((a, b) => b.amount - a.amount)[0];
+    const kind = plan.survey.income || "salary";
+    if (kind === "business") return "Your money lands through the month as sales come in — good days and slow days. Padi plans from your monthly average, about <b>₦" + fmt(s.avgMonthlyIn) + "</b> a month.";
+    if (kind === "gigs") return "Your money lands in lumps when clients pay — some weeks dry, then a payment lands. Padi plans from your monthly average, about <b>₦" + fmt(s.avgMonthlyIn) + "</b> a month, so a dry week does not break the plan.";
+    if (kind === "mix") return "Your salary lands around the <b>25th</b>, with side money through the month. Padi plans from your monthly average either way — money landing does not mean spending it right away.";
     if (moneyIn) {
       return "Your money usually lands around the <b>" +
         ordinal(new Date(moneyIn.lastDate + "T00:00:00").getDate()) + "</b> each month. " +
@@ -4596,6 +4665,18 @@ document.getElementById("planBtn").addEventListener("click", () => {
       saveGoals();
     }
   }
+  if (planMode === "setup") {
+    onboardingFlow = false;
+    runPreparingSequence(() => showApp("today"));
+  } else {
+    showApp("today");
+  }
+});
+document.getElementById("planSkipBtn").addEventListener("click", () => {
+  // Skip the plan and goal for now — Padi still works out a safe pace
+  // from the history, and the plan can be set any time from the menu.
+  plan.onboarded = true;
+  savePlan();
   onboardingFlow = false;
   showApp("today");
 });
@@ -4615,18 +4696,147 @@ function buildBankList() {
       if (bankMode === "add" && connected) return;
       selectedBanks = on ? selectedBanks.filter(x => x !== b) : [...selectedBanks, b];
       buildBankList();
-      const cbtn = document.getElementById("bankConnectBtn");
-      cbtn.disabled = selectedBanks.length === 0;
-      cbtn.textContent = bankMode === "add"
-        ? "Add " + selectedBanks.length + (selectedBanks.length === 1 ? " bank" : " banks")
-        : "Connect " + selectedBanks.length + (selectedBanks.length === 1 ? " bank" : " banks");
+      updateBankStepUI();
     });
     list.appendChild(btn);
   });
 }
+// ---- History spread across the banks actually connected ----
+// Every connected bank carries a real share of the history, and each
+// bank's balance is exactly what its own history adds up to — filter by
+// bank and the money in and out explains the balance you see.
+function distributeHistoryAcrossBanks(names) {
+  if (!names.length) return;
+  const total = compute().balance;
+  const shares = names.length === 1 ? [1]
+    : names.length === 2 ? [0.62, 0.38]
+    : names.length === 3 ? [0.5, 0.3, 0.2]
+    : names.map((_, i) => Math.pow(0.72, i));
+  const shareSum = shares.reduce((a, b) => a + b, 0);
+  const targets = shares.map(x => total * x / shareSum);
+  // Money that was already saved before this history begins is split
+  // across the banks as each one's starting point.
+  const openingTxns = transactions.filter(t => t.category === "savings");
+  const openingTotal = openingTxns.reduce((a, t) => a + t.amount, 0);
+  const rest = transactions.filter(t => t.category !== "savings");
+  const net = names.map(() => 0);
+  const openingDate = openingTxns.length ? openingTxns[0].date
+    : (rest.length ? rest.slice().sort((a, b) => a.date < b.date ? -1 : 1)[0].date : isoDate(today));
+  const rebuilt = [];
+  if (openingTotal > 0) {
+    let assigned = 0;
+    names.forEach((name, i) => {
+      const amt = i === names.length - 1 ? openingTotal - assigned
+        : Math.round(openingTotal * shares[i] / shareSum / 100) * 100;
+      assigned += amt;
+      if (amt > 0) {
+        rebuilt.push({ date: openingDate, time: "08:00", narration: "Transfer from savings pocket",
+          amount: amt, type: "credit", category: "savings", bank: name });
+        net[i] += amt;
+      }
+    });
+  }
+  // Largest movements first, each to the bank furthest from its share —
+  // credits fill the emptiest bank, debits leave the fullest.
+  rest.slice().sort((a, b) => b.amount - a.amount).forEach(t => {
+    let best = 0, bestScore = -Infinity;
+    names.forEach((_, i) => {
+      const score = t.type === "credit" ? (targets[i] - net[i]) : (net[i] - targets[i]);
+      if (score > bestScore) { bestScore = score; best = i; }
+    });
+    t.bank = names[best];
+    net[best] += t.type === "credit" ? t.amount : -t.amount;
+  });
+  transactions = rebuilt.concat(rest).sort((a, b) => a.date === b.date
+    ? String(a.time || "").localeCompare(String(b.time || ""))
+    : a.date < b.date ? -1 : 1);
+  banks = names.map((name, i) => ({ name, balanceKobo: net[i] }));
+  LS.set("txns", transactions);
+  LS.set("banks", banks);
+}
+
+// ---- Bank sign-in + permission, one bank at a time ----
+// The sign-in is the bank's own window; Padi never sees the password and
+// nothing typed here is kept. Then Padi asks permission, plainly.
+let authQueue = [];
+function runBankAuth(names, done) {
+  authQueue = names.filter(n => !approvedBanks.includes(n));
+  const step = () => {
+    if (!authQueue.length) { done(approvedBanks.slice()); return; }
+    const name = authQueue[0];
+    const wrap = document.getElementById("bankAuthContent");
+    wrap.innerHTML =
+      '<h2>Sign in with ' + escapeHtml(name) + '</h2>' +
+      '<p class="lede">You\'ll sign in with ' + escapeHtml(name) + ' in its own secure window. Padi never sees your bank password.</p>' +
+      '<div class="bank-auth-card"><div class="bank-name">' + escapeHtml(name) + '</div>' +
+      '<div class="bank-sub">Secure sign-in with your bank. Your password stays with ' + escapeHtml(name) + ' — it is never shared with Padi.</div></div>' +
+      '<button class="btn" id="bankAuthContinue">Continue to ' + escapeHtml(name) + '</button>' +
+      '<button class="btn btn-ghost" id="bankAuthCancel">Not now</button>';
+    showOnboarding("stepBankAuth");
+    document.getElementById("bankAuthContinue").addEventListener("click", () => {
+      wrap.innerHTML =
+        '<h2>Allow Padi to access your ' + escapeHtml(name) + ' data?</h2>' +
+        '<p class="lede">Read-only. Padi cannot move money, and you can disconnect any time.</p>' +
+        '<div class="bank-auth-card">' +
+        '<div class="perm-row"><span class="tick">✓</span><span>Account balance<small>So your safe number is true</small></span></div>' +
+        '<div class="perm-row"><span class="tick">✓</span><span>Transaction history<small>The last 6 months, to learn your patterns</small></span></div>' +
+        '<div class="perm-row"><span class="tick">✓</span><span>Read-only access<small>Padi cannot move money or make payments</small></span></div>' +
+        '</div>' +
+        '<button class="btn" id="bankPermAllow">Allow</button>' +
+        '<button class="btn btn-ghost" id="bankPermDeny">Not now</button>';
+      document.getElementById("bankPermAllow").addEventListener("click", () => {
+        approvedBanks.push(name);
+        authQueue.shift();
+        step();
+      });
+      document.getElementById("bankPermDeny").addEventListener("click", () => denyBank(name));
+    });
+    document.getElementById("bankAuthCancel").addEventListener("click", () => denyBank(name));
+  };
+  const denyBank = name => {
+    selectedBanks = selectedBanks.filter(x => x !== name);
+    openBankStepKeepSelection();
+    const nudge = document.getElementById("bankNudge");
+    nudge.textContent = approvedBanks.length
+      ? "No problem — " + name + " is not connected. Padi needs at least one bank, and " +
+        approvedBanks.join(" and ") + " " + (approvedBanks.length === 1 ? "is" : "are") +
+        " ready. Connect to continue, or pick another bank."
+      : "Padi needs at least one bank to read your money. Pick a bank and connect when you are ready — your password always stays with your bank.";
+    nudge.classList.remove("hidden");
+  };
+  step();
+}
+function openBankStepKeepSelection() {
+  const keep = selectedBanks.slice();
+  const keepApproved = approvedBanks.slice();
+  openBankStep(bankMode);
+  selectedBanks = keep;
+  approvedBanks = keepApproved;
+  buildBankList();
+  updateBankStepUI();
+}
+
 // ---- Connecting banks: Padi reads and learns, in the open ----
 let connectTimers = [];
+function runPreparingSequence(done) {
+  const calm = !motionOK();
+  runStagedSequence({
+    title: "Getting your plan ready",
+    stages: [
+      { label: "Setting your monthly target", ms: calm ? 350 : 1400 },
+      { label: "Working out your daily pace", ms: calm ? 350 : 1400 },
+      { label: "Preparing your Today", ms: calm ? 350 : 1400 }
+    ]
+  }, done);
+}
 function runConnectingSequence(names, done) {
+  const calm = !motionOK();
+  const stages = names.map(n => ({ label: "Connecting to " + n, ms: calm ? 320 : 850 }));
+  stages.push({ label: "Reading your last 6 months", ms: calm ? 420 : 1750, count: true });
+  stages.push({ label: "Padi is learning your patterns", ms: calm ? 420 : 1550, learn: true });
+  runStagedSequence({ stages }, done);
+}
+function runStagedSequence(opts, done) {
   showOnboarding("stepConnecting");
   const title = document.getElementById("connectTitle");
   const sub = document.getElementById("connectSub");
@@ -4634,9 +4844,8 @@ function runConnectingSequence(names, done) {
   const stagesEl = document.getElementById("connectStages");
   const learnEl = document.getElementById("connectLearn");
   const calm = !motionOK();
-  const stages = names.map(n => ({ label: "Connecting to " + n, ms: calm ? 320 : 850 }));
-  stages.push({ label: "Reading your last 6 months", ms: calm ? 420 : 1750, count: true });
-  stages.push({ label: "Padi is learning your patterns", ms: calm ? 420 : 1550, learn: true });
+  const stages = opts.stages;
+  if (opts.title) title.textContent = opts.title;
   stagesEl.innerHTML = stages.map((s, i) =>
     '<div class="connect-stage" data-stage="' + i + '"><span class="dot"></span><span>' +
     escapeHtml(s.label) + (s.count ? ' — <b id="connectCount">0</b> transactions' : "") + "</span></div>").join("");
@@ -4662,7 +4871,9 @@ function runConnectingSequence(names, done) {
         ? "Every account together — miss one bank and the answers would lie."
         : stage.learn
           ? "Averages, rhythms and the bills that repeat."
-          : "Secure, read-only. Padi never sees your password.";
+          : opts.title
+            ? "One moment — Padi is setting things up for you."
+            : "Secure, read-only. Padi never sees your password.";
       stagesEl.querySelectorAll(".connect-stage").forEach((el, j) => {
         el.classList.toggle("active", j === i);
         el.classList.toggle("done", j < i);
@@ -4710,18 +4921,18 @@ function runConnectingSequence(names, done) {
 }
 document.getElementById("bankConnectBtn").addEventListener("click", () => {
   if (!selectedBanks.length) return;
-  if (bankMode === "add") {
-    selectedBanks.forEach(n => { if (!banks.some(x => x.name === n)) banks.push({ name: n, balanceKobo: 0 }); });
-  } else {
-    banks = splitAcrossBanks(selectedBanks, compute().balance);
-    // History labels follow the banks actually connected.
-    const first = selectedBanks[0], second = selectedBanks[1] || first;
-    transactions.forEach(t => { t.bank = t.bank === "Kuda" ? second : first; });
-    LS.set("txns", transactions);
-  }
-  LS.set("banks", banks);
-  if (onboardingFlow && bankMode === "connect") runConnectingSequence(selectedBanks.slice(), openDiagnosisStep);
-  else showApp("today");
+  const wanted = bankMode === "add"
+    ? banks.map(b => b.name).concat(selectedBanks.filter(n => !banks.some(b => b.name === n)))
+    : selectedBanks.slice();
+  runBankAuth(selectedBanks.slice(), approved => {
+    if (!approved.length) return;
+    const names = bankMode === "add"
+      ? banks.map(b => b.name).concat(approved.filter(n => !banks.some(b => b.name === n)))
+      : approved;
+    distributeHistoryAcrossBanks(names);
+    if (onboardingFlow && bankMode === "connect") runConnectingSequence(names, openDiagnosisStep);
+    else showApp("today");
+  });
 });
 document.getElementById("bankBack").addEventListener("click", () => showApp("today"));
 document.getElementById("noBankBtn").addEventListener("click", () => openBankStep("connect"));
