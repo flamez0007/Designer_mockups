@@ -3755,6 +3755,74 @@ function padiReply(text) {
   // 15. Off-topic — money only.
   return OFFTOPIC;
 }
+// ---- AI chat via proxy ----
+// Ask Padi talks to a tiny serverless proxy that holds the Adaption key
+// server-side; the key never appears in this page. Set the URL once the
+// proxy is deployed (see proxy/README.md). Empty = local-rules chat only.
+// Any proxy error, timeout or offline moment falls back to padiReply, so
+// chat never breaks.
+const PADI_AI_PROXY_URL = "https://spend-padi-proxy-flamez0007.vercel.app/api/chat";
+const PADI_AI_TIMEOUT_MS = 20000;
+
+function padiSnapshot() {
+  const s = compute();
+  const ngn = kobo => Math.round(kobo / 100);
+  return {
+    name: firstName(),
+    balance: ngn(s.balance),
+    banks: banks.map(b => ({ name: b.name, balance: ngn(b.balanceKobo || 0) })),
+    averageIncome: Math.round(s.avgMonthlyIn),
+    averageSpending: Math.round(s.avgMonthlyOut),
+    monthlyTarget: ngn(s.amsKobo),
+    spentThisMonth: ngn(s.spent),
+    targetLeft: ngn(s.remainingAMS),
+    daysLeftInMonth: s.daysLeftInMonth,
+    dailyPace: ngn(s.dailySafe),
+    weekPace: ngn(s.dailySafe) * 7,
+    monthLens: ngn(s.monthLens),
+    savingMarginPct: s.marginPct,
+    breakEven: !!s.breakEven,
+    cashOften: !!(plan.survey && plan.survey.cash === "lot"),
+    reserves: s.reserves.map(r => ({
+      name: r.name,
+      amount: ngn(r.amountKobo),
+      due: r.due.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+    })),
+    goals: activeGoals().map(g => ({
+      name: g.name,
+      target: ngn(g.targetKobo),
+      saved: ngn(goalPotKobo(g)),
+      shared: isSharedGoal(g)
+    }))
+  };
+}
+function chatHistoryForAI() {
+  return chat.slice(-12).map(m => ({
+    role: m.from === "user" ? "user" : "assistant",
+    content: String(m.text || "").replace(/<[^>]*>/g, "").trim().slice(0, 1000)
+  })).filter(m => m.content);
+}
+function askPadiAI() {
+  if (!PADI_AI_PROXY_URL || typeof fetch !== "function") return Promise.resolve(null);
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), PADI_AI_TIMEOUT_MS) : null;
+  return fetch(PADI_AI_PROXY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: chatHistoryForAI(), snapshot: padiSnapshot() }),
+    signal: controller ? controller.signal : undefined
+  }).then(res => {
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return null;
+    return res.json();
+  }).then(data => {
+    const reply = data && typeof data.reply === "string" ? data.reply.trim() : "";
+    return reply ? escapeHtml(reply).replace(/\n+/g, "<br>") : null;
+  }).catch(() => {
+    if (timer) clearTimeout(timer);
+    return null;
+  });
+}
 function sendChat(text) {
   text = (text || "").trim();
   if (!text) return;
@@ -3767,14 +3835,18 @@ function sendChat(text) {
   typing.textContent = "Padi is thinking…";
   thread.appendChild(typing);
   window.scrollTo(0, document.body.scrollHeight);
-  const reply = padiReply(text);
-  setTimeout(() => {
-    typing.remove();
-    chat.push({ from: "padi", text: reply, ts: Date.now() });
-    LS.set("chat", chat);
-    renderChat();
-    window.scrollTo(0, document.body.scrollHeight);
-  }, 800);
+  const started = Date.now();
+  askPadiAI().then(aiReply => {
+    const reply = aiReply || padiReply(text);
+    const wait = Math.max(0, 800 - (Date.now() - started));
+    setTimeout(() => {
+      typing.remove();
+      chat.push({ from: "padi", text: reply, ts: Date.now() });
+      LS.set("chat", chat);
+      renderChat();
+      window.scrollTo(0, document.body.scrollHeight);
+    }, wait);
+  });
 }
 
 // ---- Starting over ----
